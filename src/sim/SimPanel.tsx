@@ -64,8 +64,11 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
   useSyncExternalStore(sim.subscribe, sim.getVersion);
   const s = sim.state;
   const [speed, setSpeed] = useState(1);
-  const [ranCode, setRanCode] = useState<string | null>(null);
   const [hist, setHist] = useState<Record<string, number[]>>({});
+  // a new run (from this panel or the bottom bar) starts with empty charts
+  useEffect(() => {
+    setHist({});
+  }, [sim.runs]);
   const [scenarioId, setScenarioId] = useState('manual');
 
   useEffect(() => {
@@ -85,8 +88,6 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
   }, [s.running, sim]);
 
   const run = () => {
-    setHist({});
-    setRanCode(simCode);
     void sim.start(simCode);
     sim.speed = speed;
     sim.startDriver();
@@ -139,7 +140,7 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
         </div>
         <div className="muted small center">{t.tone}: {s.tone ? `♪ ${s.tone} Hz` : '—'}</div>
         {!simCode && <div className="hint center">{t.empty2}</div>}
-        {s.running && ranCode !== null && ranCode !== simCode && <div className="warn">{t.changed}</div>}
+        {s.running && sim.ranCode !== null && sim.ranCode !== simCode && <div className="warn">{t.changed}</div>}
         {errText && <div className="warn err">{t.err}: {errText}</div>}
       </div>
 

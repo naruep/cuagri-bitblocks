@@ -8,7 +8,8 @@ import type { T } from '../i18n';
  */
 
 export const ANALOG_PINS = ['P1', 'P2', 'P3', 'P4', 'P10'];
-export const DIGITAL_PINS = ['P1', 'P2', 'P8', 'P9', 'P10', 'P12', 'P13', 'P14', 'P15', 'P16'];
+// ports that exist on the IoT:bit (S/V/G headers); P0 = buzzer, P8/P12 = WiFi are NOT available
+export const DIGITAL_PINS = ['P1', 'P2', 'P3', 'P4', 'P6', 'P7', 'P9', 'P10', 'P13', 'P14', 'P15', 'P16'];
 const pinOpts = (l: string[]) => l.map((p) => [p, p]);
 
 type Gen = Blockly.Generator;

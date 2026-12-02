@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'logo-emblem.png'],
       manifest: {
-        name: 'BitBlocks เกษตรศาสตร์บูรณาการ',
+        name: 'BitBlocks คณะเกษตรศาสตร์บูรณาการ',
         short_name: 'BitBlocks',
         description: 'Block coding for micro:bit with the ELECFREAKS Smart Science IoT Kit',
         lang: 'th',

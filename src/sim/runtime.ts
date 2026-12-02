@@ -116,6 +116,9 @@ export class Sim {
   private rtcSetAt = 0;
   private rng = 12345;
   scenario: Scenario = SCENARIOS[0];
+  /** code of the current run (UI shows a hint when the blocks changed afterwards) */
+  ranCode: string | null = null;
+  runs = 0;
   private driver: ReturnType<typeof setInterval> | null = null;
   speed = 1;
 
@@ -183,6 +186,8 @@ export class Sim {
   /* ---------- program lifecycle ---------- */
   async start(simCode: string) {
     this.stop();
+    this.ranCode = simCode;
+    this.runs++;
     const keep = { ...this.state.sensors };
     this.resetState(keep);
     this.state.running = true;
