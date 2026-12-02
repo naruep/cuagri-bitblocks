@@ -485,3 +485,10 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .bb-btn, .export-more > summary { display: inline-flex; align-items: center; justify-content: center; }
 .bottombar .dl-group .export-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .lbl-th { position: relative; top: .17em; line-height: 1; }
+
+/* wiring: pin numbers inside the IIC socket and the "what you should see" bubble */
+.b-pinnum { fill: #c9d1d9; font: 700 9px system-ui, sans-serif; }
+.w-bubble rect { fill: #d9f7e5; stroke: #1db954; stroke-width: 2; }
+.w-bubble text { fill: #0b3d22; font: 700 12px system-ui, sans-serif; }
+.w-role rect { fill: #ff7a00; stroke: #fff; stroke-width: 1.5; }
+.w-role text { fill: #1b1b1b; font: 700 10px system-ui, sans-serif; }

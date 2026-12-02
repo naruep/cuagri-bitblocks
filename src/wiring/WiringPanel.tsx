@@ -20,7 +20,8 @@ const ROW = { S: 352, V: 374, G: 396 };
 const ANCHOR_Y = 410;
 
 const portX = (p: string): number | null => {
-  const n = p.replace(/^P/, '');
+  const n0 = p.replace(/^P/, '');
+  const n = n0 === '19' ? 'CL' : n0 === '20' ? 'DA' : n0; // pins 19 / 20 are the CL / DA columns at the right edge
   const l = LEFT.indexOf(n);
   if (l >= 0) return LX(l);
   const r = RIGHT.indexOf(n);
@@ -41,7 +42,7 @@ const UI = {
     plan: 'ชิ้นส่วนที่โปรแกรมของคุณใช้',
     noPlan: 'ยังไม่มีบล็อกที่ใช้เซนเซอร์ เลือกโมดูลที่อยากดูวิธีต่อด้านล่าง',
     all: 'ดูโมดูลทั้งหมด', step: 'ขั้นที่', prev: 'ขั้นก่อนหน้า', next: 'ขั้นถัดไป', nextPart: 'ชิ้นต่อไป', partOf: (i: number, n: number) => `ชิ้นที่ ${i}/${n}`,
-    play: 'เล่นอัตโนมัติ', pause: 'หยุดเล่น', onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
+    getReady: 'เตรียมอุปกรณ์', check: 'ตรวจสอบการทำงาน', play: 'เล่นอัตโนมัติ', pause: 'หยุดเล่น', onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
     groups: { sensor: 'เซนเซอร์', output: 'แสดงผล / ควบคุม', onboard: 'อยู่ในบอร์ด' },
     legend: 'สีของสายและขา', S: 'สัญญาณ', V: 'ไฟเลี้ยง', G: 'กราวด์', SCL: 'นาฬิกา', SDA: 'ข้อมูล',
     why: 'ทำไมต้องเป็นพอร์ตนี้?', pins: 'ขาที่โปรแกรมของคุณใช้', none: 'ยังไม่มีบล็อกที่ใช้ขา',
@@ -53,7 +54,7 @@ const UI = {
     plan: 'Parts your program uses',
     noPlan: 'No sensor blocks yet. Pick a module below to see how to wire it.',
     all: 'All modules', step: 'Step', prev: 'Previous step', next: 'Next step', nextPart: 'Next part', partOf: (i: number, n: number) => `Part ${i}/${n}`,
-    play: 'Auto-play', pause: 'Pause', onboard: 'built into the board, no cable', plug: 'Plug into',
+    getReady: 'Get ready', check: 'Check it works', play: 'Auto-play', pause: 'Pause', onboard: 'built into the board, no cable', plug: 'Plug into',
     groups: { sensor: 'Sensors', output: 'Display / Control', onboard: 'Built into the board' },
     legend: 'Wire and pin colours', S: 'signal', V: 'power', G: 'ground', SCL: 'clock', SDA: 'data',
     why: 'Why this port?', pins: 'Pins used by your program', none: 'No pin-using blocks yet',
@@ -102,14 +103,46 @@ function Wires({ colors, x0, x1, y0 }: { colors: string[]; x0: number; x1: numbe
   );
 }
 
+/** what the student should observe when the part is wired correctly (shown in the "check" step) */
+const READING: Partial<Record<ModuleId, { th: string; en: string }>> = {
+  bme280: { th: 'อุณหภูมิ ≈ 25–35 °C', en: 'temperature ≈ 25–35 °C' },
+  soil: { th: 'ค่า ↑ เมื่อดินเปียก', en: 'value ↑ in wet soil' },
+  water: { th: 'ค่า ↑ เมื่อจุ่มน้ำ', en: 'value ↑ in water' },
+  light: { th: 'ค่า ↓ เมื่อบังแสง', en: 'value ↓ when covered' },
+  noise: { th: 'ค่า ↑ เมื่อปรบมือ', en: 'value ↑ on a clap' },
+  dust: { th: 'ค่าเปลี่ยนเมื่อเป่าลม', en: 'changes when you blow' },
+  sonar: { th: '≈ 20 ซม. เมื่อวางมือ', en: '≈ 20 cm with a hand' },
+  pir: { th: 'ON เมื่อโบกมือ', en: 'ON when you wave' },
+  servo: { th: 'หมุนไปมุมที่สั่ง', en: 'turns to the set angle' },
+  oled: { th: 'แสดงข้อความของคุณ', en: 'shows your text' },
+  rtc: { th: 'อ่านเวลาได้ถูกต้อง', en: 'reads the right time' },
+  buzzer: { th: 'ได้ยินเสียงจากบอร์ด', en: 'you hear a tone' },
+  esp8266: { th: 'เชื่อมต่อ WiFi ได้', en: 'WiFi connects' },
+};
+
+function Bubble({ text, x, y, anchor }: { text: string; x: number; y: number; anchor: 'start' | 'end' | 'middle' }) {
+  const w = Math.min(190, text.length * 7.2 + 20);
+  const left = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+  return (
+    <g className="w-bubble">
+      <rect x={left} y={y - 17} width={w} height="26" rx="13" />
+      <text x={left + w / 2} y={y} textAnchor="middle">{text}</text>
+    </g>
+  );
+}
+
 function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; lang: Lang; others: ModuleDef[] }) {
   const u = UI[lang];
   const hot = new Set<string>();
   const onb = ONBOARD[mod.id];
   const gvsPorts = mod.kind === 'gvs' ? mod.ports : [];
   gvsPorts.forEach((p) => hot.add(p.replace(/^P/, '')));
+  if (mod.kind === 'i2cpins') {
+    hot.add('CL');
+    hot.add('DA');
+  }
   const xs = gvsPorts.map((p) => portX(p)).filter((v): v is number => v !== null);
-  const modCx = mod.kind === 'iic' ? 301 : xs.length ? Math.min(500, Math.max(80, xs.reduce((a, b) => a + b, 0) / xs.length)) : 290;
+  const modCx = mod.kind === 'iic' ? 301 : mod.kind === 'i2cpins' ? 470 : xs.length ? Math.min(500, Math.max(80, xs.reduce((a, b) => a + b, 0) / xs.length)) : 290;
   const done = step >= 2;
   const ringCls = `w-ring ${done ? 'ok' : ''}`;
 
@@ -168,7 +201,10 @@ function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; la
           </g>
         );
       })}
-      <text x="301" y="404" textAnchor="middle" className="b-txt strong">IIC · SCL=19  SDA=20</text>
+      {/* labels inside the socket housing: wires arrive from below, so nothing is drawn under it */}
+      <text x="301" y="351" textAnchor="middle" className="b-chip strong">IIC</text>
+      <text x={MX(2)} y="385" textAnchor="middle" className="b-pinnum">19</text>
+      <text x={MX(3)} y="385" textAnchor="middle" className="b-pinnum">20</text>
 
       {/* highlight rings */}
       {mod.kind === 'gvs' &&
@@ -184,18 +220,26 @@ function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; la
           {done && <text x="301" y="296" textAnchor="middle" className="w-check">✔</text>}
         </g>
       )}
+      {mod.kind === 'i2cpins' && (
+        <g>
+          {/* pins 19 (CL) and 20 (DA) at the right edge: the I2C pair that is NOT used by the IIC socket's cable */}
+          <rect x={RX(5) - 17} y="308" width="60" height="108" rx="8" className={ringCls} />
+          {done && <text x={RX(5) + 13} y="304" textAnchor="middle" className="w-check">✔</text>}
+        </g>
+      )}
       {mod.kind === 'onboard' && onb && (
         <g>
           <rect x={(step === 1 && onb.ring2 ? onb.ring2 : onb.ring).x} y={(step === 1 && onb.ring2 ? onb.ring2 : onb.ring).y}
             width={(step === 1 && onb.ring2 ? onb.ring2 : onb.ring).w} height={(step === 1 && onb.ring2 ? onb.ring2 : onb.ring).h} rx="10" className={ringCls} />
           <text x="290" y="456" textAnchor="middle" className="w-callout">{onb.label}</text>
+          {done && READING[mod.id] && <Bubble text={READING[mod.id]![lang]} x={290} y={490} anchor="middle" />}
         </g>
       )}
 
       {/* the other parts of this lesson: small faded badges on their own ports, so students see more is coming */}
       {others.map((m, k) => {
         const spots: number[] =
-          m.kind === 'gvs' ? m.ports.map((p) => portX(p)).filter((v): v is number => v !== null) : m.kind === 'iic' ? [301 + (k % 2 === 0 ? -122 : 122)] : [];
+          m.kind === 'gvs' ? m.ports.map((p) => portX(p)).filter((v): v is number => v !== null) : m.kind === 'iic' ? [301 + (k % 2 === 0 ? -122 : 122)] : m.kind === 'i2cpins' ? [RX(5) + 13] : [];
         return spots.map((x) => (
           <g key={`${m.id}-${x}`} className="w-ghost">
             <title>{m.name[lang]}</title>
@@ -216,18 +260,39 @@ function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; la
           {step >= 1 && mod.kind === 'iic' && (
             <Wires key={`${mod.id}-iic-${step}`} colors={[WIRE.G, WIRE.V, WIRE.SCL, WIRE.SDA]} x0={modCx} x1={MX(1.5)} y0={476} />
           )}
+          {step >= 1 && mod.kind === 'i2cpins' && (
+            <g key={`${mod.id}-i2c-${step}`}>
+              {/* 4-wire plug sitting on the CL / DA columns */}
+              <rect x={RX(5) - 14} y="412" width="54" height="13" rx="3" fill="#222" />
+              {[WIRE.G, WIRE.V, WIRE.SCL, WIRE.SDA].map((c, i) => {
+                const ex = RX(5) - 5 + i * 13;
+                const sx = modCx + (i - 1.5) * 9;
+                return (
+                  <g key={i}>
+                    <rect x={ex - 3} y="414" width="6" height="9" rx="1.5" fill={c} />
+                    <path d={`M ${sx} 476 C ${sx} 450, ${ex} 446, ${ex} 424`} pathLength="100" className="w-cable" style={{ stroke: c, animationDelay: `${i * 0.08}s` }} />
+                  </g>
+                );
+              })}
+            </g>
+          )}
           <rect x={modCx - 76} y="470" width="152" height="52" rx="12" className="w-module" />
           <text x={modCx - 50} y="504" textAnchor="middle" className="w-icon">{mod.icon}</text>
           <text x={modCx + 16} y="492" textAnchor="middle" className="w-small">{mod.name[lang].length > 16 ? mod.name[lang].slice(0, 15) + '…' : mod.name[lang]}</text>
-          <text x={modCx + 16} y="508" textAnchor="middle" className="w-small dim">{mod.kind === 'iic' ? 'IIC' : mod.ports.join(' + ')}</text>
+          <text x={modCx + 16} y="508" textAnchor="middle" className="w-small dim">{mod.kind === 'iic' ? 'IIC' : mod.kind === 'i2cpins' ? '19 (CL) + 20 (DA)' : mod.ports.join(' + ')}</text>
           {done && <text x={modCx + 64} y="486" textAnchor="middle" className="w-check">✔</text>}
+          {done && READING[mod.id] && <Bubble text={READING[mod.id]![lang]} x={modCx > 380 ? modCx - 84 : modCx + 84} y={496} anchor={modCx > 380 ? 'end' : 'start'} />}
         </g>
       )}
       {mod.kind === 'gvs' && mod.ports.map((p) => {
         const x = portX(p);
         const role = mod.portRoles?.[p];
+        // a small pill above the port (wires come from below, so a label down there would be covered)
         return x === null || !role ? null : (
-          <text key={p} x={x} y="436" textAnchor="middle" className="w-callout small">{role[lang]}</text>
+          <g key={p} className="w-role">
+            <rect x={x - 30} y="286" width="60" height="17" rx="8.5" />
+            <text x={x} y="298.5" textAnchor="middle">{role[lang]}</text>
+          </g>
         );
       })}
       <text x="290" y="532" textAnchor="middle" className="w-note">{u.note}</text>
@@ -304,7 +369,7 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts }: Pr
       <span className="lg"><i style={{ background: WIRE.S }}>●</i> S {u.S}</span>
       <span className="lg"><i style={{ background: WIRE.V, color: '#fff' }}>＋</i> V {u.V}</span>
       <span className="lg"><i style={{ background: WIRE.G, color: '#fff' }}>－</i> G {u.G}</span>
-      {mod.kind === 'iic' && (
+      {(mod.kind === 'iic' || mod.kind === 'i2cpins') && (
         <>
           <span className="lg"><i style={{ background: WIRE.SCL }}>⏱</i> SCL {u.SCL}</span>
           <span className="lg"><i style={{ background: WIRE.SDA }}>⇄</i> SDA {u.SDA}</span>
@@ -346,7 +411,7 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts }: Pr
         </div>
         <div className="where-row">
           <div className="where">
-            {mod.kind === 'onboard' ? u.onboard : `${u.plug} ${mod.kind === 'iic' ? 'IIC (G · V · SCL · SDA)' : mod.ports.join(' + ')}`}
+            {step === 0 ? u.getReady : step === 2 ? u.check : mod.kind === 'onboard' ? u.onboard : `${u.plug} ${mod.kind === 'iic' ? 'IIC (G · V · SCL · SDA)' : mod.kind === 'i2cpins' ? '19 (CL) + 20 (DA)' : mod.ports.join(' + ')}`}
           </div>
           {planIdx >= 0 && plan.length > 1 && <span className="part-count">{u.partOf(planIdx + 1, plan.length)}</span>}
         </div>
