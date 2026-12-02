@@ -6,6 +6,7 @@ import { makeT, type Lang } from './i18n';
 import { registerKitBlocks } from './blocks/kit';
 import { makeToolbox } from './blocks/toolbox';
 import { generateCode, type GenResult } from './blocks/generator';
+import { markDuplicateHandlers } from './blocks/duplicates';
 
 export const STORE = 'cuagri.workspace';
 
@@ -30,6 +31,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
   const cb = useRef({ onCode, onWorkspace });
   cb.current = { onCode, onWorkspace };
   // remember what was already handled so a remount (language switch) does not replay it
+  const markRef = useRef<() => void>(() => undefined);
   const handledReset = useRef(resetToken);
   const handledLoad = useRef(load?.n ?? 0);
 
@@ -44,6 +46,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
       zoom: { controls: true, wheel: true, startScale: 0.95 },
       trashcan: true,
       sounds: false,
+      renderer: 'thrasos',
     });
     wsRef.current = ws;
     cb.current.onWorkspace(ws);
@@ -54,10 +57,13 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     } catch {
       /* ignore corrupt or unavailable storage */
     }
+    markRef.current = () => markDuplicateHandlers(ws, (b) => t('dupHandler').replace('%s', b));
+    markRef.current();
     cb.current.onCode(generateCode(ws));
 
     ws.addChangeListener((e: Blockly.Events.Abstract) => {
       if (e.isUiEvent) return;
+      markRef.current();
       cb.current.onCode(generateCode(ws));
       try {
         localStorage.setItem(STORE, JSON.stringify(Blockly.serialization.workspaces.save(ws)));
@@ -96,6 +102,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
       Blockly.Events.enable();
     }
     // events were disabled while loading: regenerate and persist explicitly
+    markRef.current();
     cb.current.onCode(generateCode(ws));
     try {
       localStorage.setItem(STORE, JSON.stringify(Blockly.serialization.workspaces.save(ws)));
