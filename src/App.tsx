@@ -11,6 +11,8 @@ import LessonsPanel from './lessons/LessonsPanel';
 import type { ModuleId } from './wiring/modules';
 import { Icon } from './icons';
 import { buildMkcd } from './export/mkcd';
+import IpadGuide from './guide/IpadGuide';
+import { isIOSDevice } from './device';
 
 type View = 'blocks' | 'js';
 type Drawer = 'lessons' | 'wiring' | null;
@@ -55,6 +57,7 @@ export default function App() {
   };
   const codeMenuRef = useRef<HTMLDetailsElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [platform, setPlatform] = useState<'pc' | 'ipad'>(() => (isIOSDevice() ? 'ipad' : 'pc'));
   const [theme, setTheme] = useState<'auto' | 'light' | 'dark'>(() => {
     try {
       const v = localStorage.getItem('cuagri.theme');
@@ -403,6 +406,10 @@ export default function App() {
               <li>{t('helpTip2')}</li>
               <li>{t('helpTip3')}</li>
             </ul>
+            <details className="manual" open={isIOSDevice()}>
+              <summary>📱 {t('ipadTitle')}</summary>
+              <IpadGuide lang={lang} compact={false} />
+            </details>
             <h4>{t('helpLinksTitle')}</h4>
             <div className="row">
               <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer">MakeCode</a>
@@ -424,12 +431,23 @@ export default function App() {
             {gen.provisional.length > 0 && (
               <div className="warn">{t('provisional')} {gen.provisional.map((x) => blockLabel(x, t)).join(', ')}</div>
             )}
-            <ol className="steps">
-              <li>{t('exportHelp1')}</li>
-              <li>{t('exportHelp2')}</li>
-              <li>{t('exportHelp3')}</li>
-              <li>{t('exportHelp4')}</li>
-            </ol>
+            <div className="plat-tabs" role="tablist" aria-label="platform">
+              <button role="tab" aria-selected={platform === 'pc'} className={platform === 'pc' ? 'on' : ''} onClick={() => setPlatform('pc')}>💻 {t('tabPc')}</button>
+              <button role="tab" aria-selected={platform === 'ipad'} className={platform === 'ipad' ? 'on' : ''} onClick={() => setPlatform('ipad')}>📱 {t('tabIpad')}</button>
+            </div>
+            {platform === 'pc' ? (
+              <ol className="steps">
+                <li>{t('exportHelp1')}</li>
+                <li>{t('exportHelp2')}</li>
+                <li>{t('exportHelp3')}</li>
+                <li>{t('exportHelp4')}</li>
+              </ol>
+            ) : (
+              <>
+                <IpadGuide lang={lang} compact />
+                <button className="linkbtn" onClick={() => { setExportOpen(false); setHelpOpen(true); }}>{t('ipadFull')}</button>
+              </>
+            )}
             <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
             <div className="row">
               <button className="primary big" onClick={downloadProject} disabled={!gen.code}>

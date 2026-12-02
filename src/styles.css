@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: "Chulalongkorn", system-ui, "Noto Sans Thai", "Segoe UI", sans-serif; }
+body { background: var(--bg); color: var(--ink); font-family: "Noto Sans Thai", system-ui, "Segoe UI", sans-serif; }
 .hidden { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .muted { color: var(--muted); }
@@ -484,7 +484,7 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .svg-icon { display: block; flex: none; }
 .bb-btn, .export-more > summary { display: inline-flex; align-items: center; justify-content: center; }
 .bottombar .dl-group .export-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.lbl-th { position: relative; top: .17em; line-height: 1; }
+.lbl-th { position: relative; top: .09em; line-height: 1; }
 
 /* wiring: pin numbers inside the IIC socket and the "what you should see" bubble */
 .b-pinnum { fill: #c9d1d9; font: 700 9px system-ui, sans-serif; }
@@ -506,3 +506,21 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .manual { font-size: 13px; }
 .manual summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 .manual .code { margin: 6px 0; }
+
+/* iPad guide */
+.plat-tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; align-self: flex-start; }
+.plat-tabs button { border: 0; border-radius: 0; background: transparent; padding: 6px 14px; }
+.plat-tabs button.on { background: var(--terq); color: var(--brand-ink); font-weight: 700; }
+.ipad-guide { display: flex; flex-direction: column; gap: 10px; }
+.ipad-guide h4 { margin: 0; font-size: 15px; }
+.ipad-block { display: flex; flex-direction: column; gap: 6px; }
+.ipad-h { font-weight: 700; font-size: 13px; color: var(--terq); }
+.ipad-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.5; }
+.ipad-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.55; }
+.ck { color: var(--terq); margin-right: 4px; }
+
+/* Thai label centring: with the bundled Noto Sans Thai the ink sits ~1-1.5px above the line centre, so shift
+   the text of the main controls down by 1px (identical on every device because the font is bundled) */
+:lang(th) .topbar .nav, :lang(th) .topbar .lang button, :lang(th) .modes > button:first-of-type, :lang(th) .s4-body button { padding-top: 7px; padding-bottom: 5px; }
+:lang(th) .s4-head { padding-top: 11px; padding-bottom: 9px; }
+:lang(th) .lnum { padding-top: 2px; }
