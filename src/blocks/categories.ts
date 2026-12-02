@@ -17,7 +17,7 @@ export const CAT = {
   variables: '#DC143C',
   math: '#A700D4',
   advanced: '#66778F',
-  time: '#6D4C41',
+  time: '#8D6E63',
   iot: '#DB598B',
   text: '#9A6B00',
 } as const;
@@ -72,7 +72,10 @@ export function installCategoryStyles() {
     .map(
       (id) =>
         `.cat-ico-${id}{background:${uri(id)} center/22px 22px no-repeat !important;width:26px;height:26px;display:inline-block;flex:none;margin-right:2px}` +
-        `.cat-lbl-${id}{color:${CAT[id]} !important}`,
+        `.cat-lbl-${id}{color:${CAT[id]} !important}` +
+        // dark theme: lighten the label colour so it stays readable on the dark panel
+        `@media (prefers-color-scheme: dark){:root:not([data-theme='light']) .cat-lbl-${id}{color:color-mix(in srgb, ${CAT[id]} 55%, #fff) !important}}` +
+        `:root[data-theme='dark'] .cat-lbl-${id}{color:color-mix(in srgb, ${CAT[id]} 55%, #fff) !important}`,
     )
     .join('\n');
   const el = document.createElement('style');

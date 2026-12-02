@@ -73,8 +73,8 @@ export const MODULES: ModuleDef[] = [
     steps: [
       prep({ th: 'จอ OLED', en: 'OLED display' }),
       {
-        th: 'เสียบสาย 4 เส้นเข้าช่อง IIC ตรงกลางบอร์ด (G V 19 20) ดำ = กราวด์ · แดง = ไฟ · ฟ้า SCL = สายนาฬิกา · เขียว SDA = สายข้อมูล',
-        en: 'Plug the 4-wire cable into the IIC socket in the middle (G V 19 20): black = ground · red = power · blue SCL = clock · green SDA = data.',
+        th: 'เสียบสาย 4 เส้นเข้าช่อง IIC ตรงกลางบอร์ด (G V SCL SDA ตรงกับ G V 19 20 ที่พิมพ์บนบอร์ด) ดำ = กราวด์ · แดง = ไฟ · ฟ้า SCL = สายนาฬิกา · เขียว SDA = สายข้อมูล',
+        en: 'Plug the 4-wire cable into the IIC socket in the middle (G V SCL SDA, printed on the board as G V 19 20): black = ground · red = power · blue SCL = clock · green SDA = data.',
       },
       { th: 'เปิดไฟ ถ้าโปรแกรมมี "เริ่มต้นจอ OLED" จอต้องสว่างและแสดงข้อความ', en: 'Power on; with an "initialize OLED" block the screen should light up.' },
     ],
@@ -88,8 +88,8 @@ export const MODULES: ModuleDef[] = [
     steps: [
       prep({ th: 'เซนเซอร์ BME280', en: 'BME280 sensor' }),
       {
-        th: 'เสียบสาย 4 เส้นเข้าช่อง IIC ตรงกลางบอร์ด (G V 19 20) ใช้ร่วมกับ OLED ได้โดยต่อพ่วงกัน ดำ = กราวด์ · แดง = ไฟ · ฟ้า SCL · เขียว SDA',
-        en: 'Plug the 4-wire cable into the IIC socket in the middle (G V 19 20); it can be chained with the OLED. black = ground · red = power · blue SCL · green SDA.',
+        th: 'เสียบสาย 4 เส้นเข้าช่อง IIC ตรงกลางบอร์ด (G V SCL SDA ตรงกับ G V 19 20 ที่พิมพ์บนบอร์ด) ใช้ร่วมกับ OLED ได้โดยต่อพ่วงกัน ดำ = กราวด์ · แดง = ไฟ · ฟ้า SCL · เขียว SDA',
+        en: 'Plug the 4-wire cable into the IIC socket in the middle (G V SCL SDA, printed on the board as G V 19 20); it can be chained with the OLED. black = ground · red = power · blue SCL · green SDA.',
       },
       { th: 'อ่านอุณหภูมิ ถ้าได้ค่าสมเหตุสมผล (ราว 25–35 °C) แสดงว่าต่อถูกต้อง', en: 'Read the temperature; a sensible value (about 25–35 °C) means it is wired correctly.' },
     ],

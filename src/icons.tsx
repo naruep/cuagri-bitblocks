@@ -1,0 +1,52 @@
+import type { ReactElement } from 'react';
+/** Small hand-drawn SVG icons (24x24) so they centre exactly, unlike text glyphs whose position depends on the font. */
+export type IconName = 'download' | 'dots' | 'undo' | 'redo' | 'plus' | 'minus' | 'save' | 'folder';
+
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+const BODY: Record<IconName, ReactElement> = {
+  download: (
+    <>
+      <path d="M12 4v11" {...S} />
+      <path d="M7 11l5 5 5-5" {...S} />
+      <path d="M5 20h14" {...S} />
+    </>
+  ),
+  dots: (
+    <>
+      <circle cx="5" cy="12" r="2.2" fill="currentColor" />
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+      <circle cx="19" cy="12" r="2.2" fill="currentColor" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M9 14L4 9l5-5" {...S} />
+      <path d="M4 9h9a6.5 6.5 0 0 1 0 13h-3" {...S} />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M15 14l5-5-5-5" {...S} />
+      <path d="M20 9h-9a6.5 6.5 0 0 0 0 13h3" {...S} />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" {...S} />,
+  minus: <path d="M5 12h14" {...S} />,
+  save: (
+    <>
+      <path d="M5 3h11l3 3v15H5z" {...S} />
+      <path d="M8 3v5h7V3" {...S} />
+      <path d="M8 21v-7h8v7" {...S} />
+    </>
+  ),
+  folder: <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 3h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" {...S} />,
+};
+
+export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="svg-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {BODY[name]}
+    </svg>
+  );
+}

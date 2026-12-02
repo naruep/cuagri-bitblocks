@@ -56,7 +56,7 @@ interface Props {
   lang: Lang;
   simCode: string;
   onLoad: (json: object, advanced?: boolean) => void;
-  onWiring: (id: ModuleId | undefined) => void;
+  onWiring: (id: ModuleId | undefined, parts?: ModuleId[]) => void;
   /** open the simulator and run the current program */
   onTest: () => void;
 }
@@ -117,7 +117,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
             <p>{lesson.parts.length ? t.s1 : t.s1none}</p>
             <div className="row">
               {lesson.parts.length > 0 && (
-                <button className="primary" onClick={() => onWiring(lesson.parts[0])}>🔌 {t.s1btn}</button>
+                <button className="primary" onClick={() => onWiring(lesson.parts[0], lesson.parts)}>🔌 {t.s1btn}</button>
               )}
               {nextBtn(1)}
             </div>
@@ -197,7 +197,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
             {lesson.parts.map((p) => {
               const m = moduleById(p);
               return (
-                <button key={p} className="part" onClick={() => onWiring(p)} title={t.s1btn}>
+                <button key={p} className="part" onClick={() => onWiring(p, lesson.parts)} title={t.s1btn}>
                   <span className="ico" aria-hidden>{m.icon}</span>
                   <span className="pname">{m.name[lang]}</span>
                   {m.kind !== 'onboard' && <span className="port">{m.kind === 'iic' ? 'IIC' : m.ports.join('+')}</span>}

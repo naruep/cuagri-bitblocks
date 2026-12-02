@@ -63,7 +63,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     const ws = Blockly.inject(host.current!, {
       toolbox: tbDef as Blockly.utils.toolbox.ToolboxDefinition,
       grid: { spacing: 24, length: 3, colour: '#d9ded9', snap: true },
-      zoom: { controls: true, wheel: true, startScale: 0.95 },
+      zoom: { controls: false, wheel: true, startScale: 0.95 }, // zoom buttons live in the bottom bar
       trashcan: true,
       sounds: false,
       renderer: 'thrasos',

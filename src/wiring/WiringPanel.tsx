@@ -40,7 +40,7 @@ const UI = {
     power: 'ก่อนเริ่ม: ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน แล้วเลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
     plan: 'ชิ้นส่วนที่โปรแกรมของคุณใช้',
     noPlan: 'ยังไม่มีบล็อกที่ใช้เซนเซอร์ เลือกโมดูลที่อยากดูวิธีต่อด้านล่าง',
-    all: 'ดูโมดูลทั้งหมด', step: 'ขั้นที่', prev: 'ขั้นก่อนหน้า', next: 'ขั้นถัดไป', nextPart: 'ชิ้นต่อไป',
+    all: 'ดูโมดูลทั้งหมด', step: 'ขั้นที่', prev: 'ขั้นก่อนหน้า', next: 'ขั้นถัดไป', nextPart: 'ชิ้นต่อไป', partOf: (i: number, n: number) => `ชิ้นที่ ${i}/${n}`,
     play: 'เล่นอัตโนมัติ', pause: 'หยุดเล่น', onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
     groups: { sensor: 'เซนเซอร์', output: 'แสดงผล / ควบคุม', onboard: 'อยู่ในบอร์ด' },
     legend: 'สีของสายและขา', S: 'สัญญาณ', V: 'ไฟเลี้ยง', G: 'กราวด์', SCL: 'นาฬิกา', SDA: 'ข้อมูล',
@@ -52,7 +52,7 @@ const UI = {
     power: 'Before you start: seat the micro:bit firmly in the blue slot, slide the switch to ON and power the board over USB.',
     plan: 'Parts your program uses',
     noPlan: 'No sensor blocks yet. Pick a module below to see how to wire it.',
-    all: 'All modules', step: 'Step', prev: 'Previous step', next: 'Next step', nextPart: 'Next part',
+    all: 'All modules', step: 'Step', prev: 'Previous step', next: 'Next step', nextPart: 'Next part', partOf: (i: number, n: number) => `Part ${i}/${n}`,
     play: 'Auto-play', pause: 'Pause', onboard: 'built into the board, no cable', plug: 'Plug into',
     groups: { sensor: 'Sensors', output: 'Display / Control', onboard: 'Built into the board' },
     legend: 'Wire and pin colours', S: 'signal', V: 'power', G: 'ground', SCL: 'clock', SDA: 'data',
@@ -102,7 +102,7 @@ function Wires({ colors, x0, x1, y0 }: { colors: string[]; x0: number; x1: numbe
   );
 }
 
-function Diagram({ mod, step, lang }: { mod: ModuleDef; step: number; lang: Lang }) {
+function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; lang: Lang; others: ModuleDef[] }) {
   const u = UI[lang];
   const hot = new Set<string>();
   const onb = ONBOARD[mod.id];
@@ -168,7 +168,7 @@ function Diagram({ mod, step, lang }: { mod: ModuleDef; step: number; lang: Lang
           </g>
         );
       })}
-      <text x="301" y="404" textAnchor="middle" className="b-txt strong">IIC · 19 20</text>
+      <text x="301" y="404" textAnchor="middle" className="b-txt strong">IIC · SCL=19  SDA=20</text>
 
       {/* highlight rings */}
       {mod.kind === 'gvs' &&
@@ -191,6 +191,19 @@ function Diagram({ mod, step, lang }: { mod: ModuleDef; step: number; lang: Lang
           <text x="290" y="456" textAnchor="middle" className="w-callout">{onb.label}</text>
         </g>
       )}
+
+      {/* the other parts of this lesson: small faded badges on their own ports, so students see more is coming */}
+      {others.map((m, k) => {
+        const spots: number[] =
+          m.kind === 'gvs' ? m.ports.map((p) => portX(p)).filter((v): v is number => v !== null) : m.kind === 'iic' ? [301 + (k % 2 === 0 ? -122 : 122)] : [];
+        return spots.map((x) => (
+          <g key={`${m.id}-${x}`} className="w-ghost">
+            <title>{m.name[lang]}</title>
+            <circle cx={x} cy={m.kind === 'iic' ? 418 : 292} r="13" />
+            <text x={x} y={(m.kind === 'iic' ? 418 : 292) + 6} textAnchor="middle" className="w-ghost-icon">{m.icon}</text>
+          </g>
+        ));
+      })}
 
       {/* the external module + animated cable */}
       {mod.kind !== 'onboard' && (
@@ -228,15 +241,19 @@ interface Props {
   pins: PinUse[];
   used: string[];
   focus?: ModuleId;
+  /** parts the current lesson needs (shown in the plan even before their blocks are in the program) */
+  lessonParts?: ModuleId[];
 }
 
-export default function WiringPanel({ lang, pins, used, focus }: Props) {
+export default function WiringPanel({ lang, pins, used, focus, lessonParts }: Props) {
   const u = UI[lang];
+  // the plan = the lesson's parts (in lesson order) + every module the program already uses
   const plan = useMemo(() => {
-    const list = MODULES.filter((m) => m.blocks.some((b) => used.includes(b)));
+    const fromLesson = (lessonParts ?? []).map((id) => moduleById(id));
+    const fromBlocks = MODULES.filter((m) => m.blocks.some((b) => used.includes(b)) && !fromLesson.includes(m));
     const rank = (m: ModuleDef) => (m.group === 'onboard' ? 2 : m.group === 'output' ? 1 : 0);
-    return [...list].sort((a, b) => rank(a) - rank(b));
-  }, [used]);
+    return [...fromLesson, ...[...fromBlocks].sort((a, b) => rank(a) - rank(b))];
+  }, [used, lessonParts]);
 
   const [sel, setSel] = useState<ModuleId>(focus ?? plan[0]?.id ?? 'soil');
   const [step, setStep] = useState(0);
@@ -304,8 +321,8 @@ export default function WiringPanel({ lang, pins, used, focus }: Props) {
       <section>
         <h4>{u.plan}</h4>
         {plan.length > 0 ? <div className="parts">{plan.map((m, i) => chip(m, i))}</div> : <p className="hint">{u.noPlan}</p>}
-        <details className="allmods">
-          <summary>{u.all}</summary>
+        <details className="allmods" open={plan.length === 0}>
+          <summary>{u.all} ({MODULES.length})</summary>
           {(['sensor', 'output', 'onboard'] as const).map((g) => (
             <div key={g}>
               <div className="grp">{u.groups[g]}</div>
@@ -315,7 +332,7 @@ export default function WiringPanel({ lang, pins, used, focus }: Props) {
         </details>
       </section>
 
-      <Diagram mod={mod} step={step} lang={lang} />
+      <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel)} />
       {wireLegend}
 
       <div className="stepbox">
@@ -327,8 +344,11 @@ export default function WiringPanel({ lang, pins, used, focus }: Props) {
             ))}
           </span>
         </div>
-        <div className="where">
-          {mod.kind === 'onboard' ? u.onboard : `${u.plug} ${mod.kind === 'iic' ? 'IIC (G V 19 20)' : mod.ports.join(' + ')}`}
+        <div className="where-row">
+          <div className="where">
+            {mod.kind === 'onboard' ? u.onboard : `${u.plug} ${mod.kind === 'iic' ? 'IIC (G · V · SCL · SDA)' : mod.ports.join(' + ')}`}
+          </div>
+          {planIdx >= 0 && plan.length > 1 && <span className="part-count">{u.partOf(planIdx + 1, plan.length)}</span>}
         </div>
         <p className="step-text">{mod.steps[step][lang]}</p>
         <div className="step-ctl">
@@ -340,6 +360,13 @@ export default function WiringPanel({ lang, pins, used, focus }: Props) {
             {play ? '⏸' : '🔁'}
           </button>
         </div>
+        {nextPart && (
+          <button className="nextpart" onClick={() => pick(nextPart.id)}>
+            <span>{u.nextPart}</span>
+            <span aria-hidden>{nextPart.icon}</span>
+            <strong>{nextPart.name[lang]}</strong> ›
+          </button>
+        )}
       </div>
 
       {mod.why && (

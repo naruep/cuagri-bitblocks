@@ -9,6 +9,7 @@ import SimPanel from './sim/SimPanel';
 import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
 import type { ModuleId } from './wiring/modules';
+import { Icon } from './icons';
 
 type View = 'blocks' | 'js';
 type Drawer = 'lessons' | 'wiring' | null;
@@ -38,10 +39,19 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState(readName);
   const [wiringFocus, setWiringFocus] = useState<ModuleId | undefined>();
+  const [wiringParts, setWiringParts] = useState<ModuleId[] | undefined>();
   const [installEv, setInstallEv] = useState<InstallEvent | null>(null);
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const exportMenuRef = useRef<HTMLDetailsElement>(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const refreshUndo = () => {
+    const ws = wsRef.current;
+    setCanUndo(!!ws && ws.getUndoStack().length > 0);
+    setCanRedo(!!ws && ws.getRedoStack().length > 0);
+  };
   const codeMenuRef = useRef<HTMLDetailsElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [theme, setTheme] = useState<'auto' | 'light' | 'dark'>(() => {
@@ -78,6 +88,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        closeAllMenus();
         setExportOpen(false);
         setHelpOpen(false);
         setDrawer(null);
@@ -149,6 +160,23 @@ export default function App() {
   }, [gen.pins]);
 
   const closeMenu = () => menuRef.current?.removeAttribute('open');
+  const closeAllMenus = () => {
+    menuRef.current?.removeAttribute('open');
+    codeMenuRef.current?.removeAttribute('open');
+    exportMenuRef.current?.removeAttribute('open');
+  };
+
+  // <details> menus do not close by themselves: close them when the user clicks anywhere outside the open
+  // menu (another button, the workspace, a panel) so they never stay stuck on top of other content
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      for (const d of [menuRef.current, codeMenuRef.current, exportMenuRef.current]) {
+        if (d?.open && !d.contains(e.target as Node)) d.removeAttribute('open');
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, []);
 
   useEffect(() => {
     if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -224,7 +252,7 @@ export default function App() {
             ▶<span className="lbl"> {t('tabSimShort')}</span>
           </button>
           <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')}>{t('tabLessons')}</button>
-          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => toggleDrawer('wiring')}>{t('tabWiring')}</button>
+          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => { if (drawer !== 'wiring') { setWiringFocus(undefined); setWiringParts(undefined); } toggleDrawer('wiring'); }}>{t('tabWiring')}</button>
           {installEv && (
             <button className="nav" onClick={() => void installEv.prompt().then(() => setInstallEv(null))}>{t('installApp')}</button>
           )}
@@ -272,7 +300,7 @@ export default function App() {
 
         <section className="work">
           <div className={`pane ${view === 'blocks' ? '' : 'hidden'}`}>
-            <Editor lang={lang} onCode={setGen} onWorkspace={(w) => (wsRef.current = w)} resetToken={reset} load={load} />
+            <Editor lang={lang} onCode={(g) => { setGen(g); refreshUndo(); }} onWorkspace={(w) => (wsRef.current = w)} resetToken={reset} load={load} />
           </div>
           {view === 'js' && (
             <div className="pane js-view">
@@ -297,17 +325,38 @@ export default function App() {
                   lang={lang}
                   simCode={gen.simCode}
                   onLoad={(json, advanced) => { setLoad({ n: Date.now(), json, advanced }); setView('blocks'); }}
-                  onWiring={(id) => { setWiringFocus(id); setDrawer('wiring'); }}
+                  onWiring={(id, parts) => { setWiringFocus(id); setWiringParts(parts); setDrawer('wiring'); if (isNarrow()) setSimOpen(false); }}
                   onTest={testLesson}
                 />
               )}
-              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} />}
+              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} lessonParts={wiringParts} />}
             </div>
           </aside>
         )}
       </main>
 
       <footer className="bottombar">
+        {/* like MakeCode: Download (+ more options) | project name + save | ... | undo redo zoom */}
+        <div className="dl-group">
+          <button className="export-btn" onClick={() => setExportOpen(true)} disabled={!gen.code} title={gen.code ? t('exportBtn') : t('exportNeed')}>
+            <Icon name="download" size={20} /> <span className="lbl-th">{t('exportBtn')}</span>
+          </button>
+          <details className="menu export-more" ref={exportMenuRef}>
+            <summary aria-label={t('moreExport')} title={t('moreExport')}><Icon name="dots" /></summary>
+            <div className="menu-pop up">
+              <button disabled={!gen.code} onClick={() => { void copy(); exportMenuRef.current?.removeAttribute('open'); }}>📋 {copied ? t('copied') : t('copy')}</button>
+              <button disabled={!gen.code} onClick={() => { saveBlob(gen.code, `${fileBase}.ts`, 'text/plain'); exportMenuRef.current?.removeAttribute('open'); }}>📄 {t('download')}</button>
+              <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer" onClick={() => exportMenuRef.current?.removeAttribute('open')}>🔗 {t('openMakeCode')}</a>
+            </div>
+          </details>
+        </div>
+
+        <div className="name-group">
+          <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
+          <button className="bb-btn" onClick={exportProject} title={t('exportFile')} aria-label={t('exportFile')}><Icon name="save" /></button>
+          <button className="bb-btn bb-open" onClick={() => fileRef.current?.click()} title={t('importFile')} aria-label={t('importFile')}><Icon name="folder" /></button>
+        </div>
+
         <div className="bb-run">
           <button className={`round ${running ? 'stop' : 'go'}`} onClick={running ? () => sim.stop() : runSim} disabled={!gen.simCode && !running}
             title={running ? t('stopSim') : t('runSim')} aria-label={running ? t('stopSim') : t('runSim')}>
@@ -316,10 +365,17 @@ export default function App() {
           <button className="round" onClick={runSim} disabled={!gen.simCode} title={t('restartSim')} aria-label={t('restartSim')}>↻</button>
           <span className={`run-dot ${running ? 'on' : ''}`} aria-hidden />
         </div>
-        <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
-        <button className="export-btn" onClick={() => setExportOpen(true)} disabled={!gen.code} title={gen.code ? t('exportBtn') : t('exportNeed')}>
-          ⬇ {t('exportBtn')}
-        </button>
+
+        <div className="bb-right">
+          <div className="bb-pair">
+            <button className="bb-btn" onClick={() => { wsRef.current?.undo(false); refreshUndo(); }} disabled={!canUndo} title={t('undo')} aria-label={t('undo')}><Icon name="undo" /></button>
+            <button className="bb-btn" onClick={() => { wsRef.current?.undo(true); refreshUndo(); }} disabled={!canRedo} title={t('redo')} aria-label={t('redo')}><Icon name="redo" /></button>
+          </div>
+          <div className="bb-pair bb-zoom">
+            <button className="bb-btn" onClick={() => wsRef.current?.zoomCenter(-1)} title={t('zoomOut')} aria-label={t('zoomOut')}><Icon name="minus" /></button>
+            <button className="bb-btn" onClick={() => wsRef.current?.zoomCenter(1)} title={t('zoomIn')} aria-label={t('zoomIn')}><Icon name="plus" /></button>
+          </div>
+        </div>
       </footer>
 
       {helpOpen && (
@@ -369,6 +425,7 @@ export default function App() {
               <li>{t('exportHelp3')}</li>
               <li>{t('exportHelp4')}</li>
             </ol>
+            <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
             <pre className="code">{gen.code || t('emptyCode')}</pre>
             <div className="row">
               <button className="primary" onClick={copy} disabled={!gen.code}>{copied ? t('copied') : t('copy')}</button>

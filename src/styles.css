@@ -437,5 +437,51 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 }
 
 /* selected toolbox row: Blockly fills the row with the category colour, so label and icon turn white */
-.blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { color: #fff !important; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { color: #fff !important; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-ico-'] { filter: brightness(0) invert(1); }
+
+/* toolbox rows: the content box fills the whole row so icon + label sit on the row's vertical centre */
+.blocklyToolboxCategory { height: 44px !important; min-height: 44px !important; box-sizing: border-box; }
+.blocklyToolboxCategory > .blocklyTreeRowContentContainer { height: 44px !important; align-items: center !important; }
+
+/* wiring: other parts of the lesson stay visible */
+.w-ghost circle { fill: #fff; stroke: #ff7a00; stroke-width: 2; stroke-dasharray: 3 3; opacity: .9; }
+.w-ghost-icon { font-size: 15px; }
+.where-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.where-row .where { align-self: auto; }
+.part-count { font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.nextpart { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px dashed var(--terq); border-radius: 12px; background: color-mix(in srgb, var(--terq) 10%, var(--panel)); padding: 10px 12px; font-size: 14px; }
+.nextpart:hover { background: color-mix(in srgb, var(--terq) 22%, var(--panel)); }
+
+/* ======== v10: bottom bar like MakeCode (Download + more | name + save | ... | undo redo zoom) ======== */
+.bottombar { gap: 12px; padding: 8px 12px; }
+.dl-group { display: flex; align-items: stretch; position: relative; flex: none; }
+.bottombar .dl-group .export-btn { margin: 0; height: 44px; min-width: 150px; padding: 0 26px; border-radius: 10px 0 0 10px; font-size: 16px; }
+.bottombar .dl-group .export-btn:disabled { border-style: solid; background: color-mix(in srgb, var(--accent) 35%, var(--panel)); color: var(--muted); border-color: transparent; }
+.export-more > summary { height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--accent) 72%, #000); color: #fff; font-size: 20px; font-weight: 700; list-style: none; cursor: pointer; }
+.export-more > summary::-webkit-details-marker { display: none; }
+.menu-pop.up { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; }
+.menu-pop a.btn { text-align: left; border-color: transparent; background: transparent; color: var(--ink); }
+.name-group { display: flex; align-items: stretch; min-width: 0; flex: 0 1 380px; }
+.bottombar .name-group .name-input { flex: 1; min-width: 0; max-width: none; margin: 0; height: 44px; border-radius: 10px 0 0 10px; }
+.bb-btn { height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-left: 1px solid rgba(0, 0, 0, .15); border-radius: 0; background: var(--terq); color: var(--brand-ink); font-size: 19px; font-weight: 700; }
+.bb-btn:hover:not(:disabled) { filter: brightness(1.08); border-color: rgba(0, 0, 0, .15); }
+.bb-btn:disabled { background: color-mix(in srgb, var(--terq) 35%, var(--panel)); opacity: .7; }
+.name-group .bb-btn:last-child { border-radius: 0 10px 10px 0; }
+.bb-right { margin-left: auto; display: flex; gap: 10px; flex: none; }
+.bb-pair { display: flex; }
+.bb-pair .bb-btn:first-child { border-radius: 10px 0 0 10px; border-left: 0; }
+.bb-pair .bb-btn:last-child { border-radius: 0 10px 10px 0; }
+@media (max-width: 900px) { .bb-open { display: none; } }
+@media (max-width: 700px) { .name-group, .bb-zoom { display: none; } .bb-run { margin-left: 0; } .bb-right { gap: 6px; } }
+@media (max-width: 480px) {
+  .bottombar { gap: 8px; padding: 6px 8px; }
+  .bottombar .dl-group .export-btn { min-width: 0; padding: 0 14px; height: 40px; }
+  .export-more > summary, .bb-btn { height: 40px; }
+}
+
+/* icons are SVG (exact centring); the Thai label sits high in this font stack, so nudge it down by the measured amount */
+.svg-icon { display: block; flex: none; }
+.bb-btn, .export-more > summary { display: inline-flex; align-items: center; justify-content: center; }
+.bottombar .dl-group .export-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.lbl-th { position: relative; top: .17em; line-height: 1; }
