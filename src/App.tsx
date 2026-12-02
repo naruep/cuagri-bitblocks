@@ -10,26 +10,40 @@ import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
 import type { ModuleId } from './wiring/modules';
 
-type Tab = 'code' | 'sim' | 'wiring' | 'lessons';
+type View = 'blocks' | 'js';
+type Drawer = 'lessons' | 'wiring' | null;
 const EMPTY: GenResult = { code: '', simCode: '', provisional: [], pins: [], used: [] };
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
 }
 
+const readName = () => {
+  try {
+    return localStorage.getItem('cuagri.name') ?? '';
+  } catch {
+    return '';
+  }
+};
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
-  const [tab, setTab] = useState<Tab>('code');
+  const [view, setView] = useState<View>('blocks');
+  const [drawer, setDrawer] = useState<Drawer>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const [gen, setGen] = useState<GenResult>(EMPTY);
   const [reset, setReset] = useState(0);
   const [load, setLoad] = useState<LoadRequest | null>(null);
   const [copied, setCopied] = useState(false);
+  const [name, setName] = useState(readName);
   const [wiringFocus, setWiringFocus] = useState<ModuleId | undefined>();
   const [installEv, setInstallEv] = useState<InstallEvent | null>(null);
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   const sim = useMemo(() => new Sim(), []);
   const t = useMemo(() => makeT(lang), [lang]);
+  const fileBase = name.trim().replace(/[^\w฀-๿-]+/g, '_') || 'cuagri-project';
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -44,10 +58,30 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', h);
   }, []);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExportOpen(false);
+        setDrawer(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const changeLang = (l: Lang) => {
     setLang(l);
     try {
       localStorage.setItem('cuagri.lang', l);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const changeName = (v: string) => {
+    setName(v);
+    try {
+      localStorage.setItem('cuagri.name', v);
     } catch {
       /* ignore */
     }
@@ -63,17 +97,17 @@ export default function App() {
     }
   };
 
-  const saveBlob = (text: string, name: string, type: string) => {
+  const saveBlob = (text: string, file: string, type: string) => {
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = name;
+    a.download = file;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const exportProject = () => {
-    if (wsRef.current) saveBlob(JSON.stringify(Blockly.serialization.workspaces.save(wsRef.current)), 'cuagri-project.json', 'application/json');
+    if (wsRef.current) saveBlob(JSON.stringify(Blockly.serialization.workspaces.save(wsRef.current)), `${fileBase}.json`, 'application/json');
   };
 
   const importProject = async (file: File | undefined) => {
@@ -82,6 +116,7 @@ export default function App() {
       const json = JSON.parse(await file.text());
       if (!json?.blocks) throw new Error('bad file');
       setLoad({ n: Date.now(), json });
+      setView('blocks');
     } catch {
       window.alert(t('importError'));
     }
@@ -94,91 +129,119 @@ export default function App() {
     return [...by.values()].some((s) => s.size > 1);
   }, [gen.pins]);
 
-  const tabs: [Tab, string][] = [
-    ['lessons', 'tabLessons'],
-    ['code', 'tabCode'],
-    ['sim', 'tabSim'],
-    ['wiring', 'tabWiring'],
-  ];
+  const closeMenu = () => menuRef.current?.removeAttribute('open');
+  const toggleDrawer = (d: Exclude<Drawer, null>) => setDrawer((cur) => (cur === d ? null : d));
 
   return (
     <div className="app">
-      <header>
+      <header className="topbar">
         <div className="brand">
-          <strong>{t('appTitle')}</strong>
-          <span>{t('appSubtitle')}</span>
+          <span className="logo-chip">
+            <img className="logo-banner" src="logo-banner.png" alt="คณะเกษตรศาสตร์บูรณาการ จุฬาลงกรณ์มหาวิทยาลัย / Faculty of Integrated Agriculture, Chulalongkorn University" />
+            <img className="logo-mark" src="logo-mark.png" alt="CU Agri" />
+          </span>
+          <span className="app-name">BitBlocks</span>
         </div>
-        <div className="actions">
+
+        <div className="seg modes" role="tablist" aria-label="view">
+          <button role="tab" aria-selected={view === 'blocks'} className={view === 'blocks' ? 'on' : ''} onClick={() => setView('blocks')}>
+            ▦ {t('tabBlocks')}
+          </button>
+          <button role="tab" aria-selected={view === 'js'} className={view === 'js' ? 'on' : ''} onClick={() => setView('js')}>
+            {'{ }'} {t('tabJs')}
+          </button>
+        </div>
+
+        <div className="top-actions">
+          <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')}>{t('tabLessons')}</button>
+          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => toggleDrawer('wiring')}>{t('tabWiring')}</button>
           {installEv && (
-            <button onClick={() => void installEv.prompt().then(() => setInstallEv(null))}>{t('installApp')}</button>
+            <button className="nav" onClick={() => void installEv.prompt().then(() => setInstallEv(null))}>{t('installApp')}</button>
           )}
-          <button onClick={exportProject}>{t('exportFile')}</button>
-          <button onClick={() => fileRef.current?.click()}>{t('importFile')}</button>
-          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void importProject(e.target.files?.[0])} />
-          <button onClick={() => window.confirm(t('confirmNew')) && setReset((n) => n + 1)}>{t('newProject')}</button>
-          <div className="seg" role="group" aria-label={t('language')}>
+          <div className="seg lang" role="group" aria-label={t('language')}>
             <button className={lang === 'th' ? 'on' : ''} onClick={() => changeLang('th')}>ไทย</button>
             <button className={lang === 'en' ? 'on' : ''} onClick={() => changeLang('en')}>EN</button>
           </div>
+          <details className="menu" ref={menuRef}>
+            <summary aria-label={t('menu')}>⋯</summary>
+            <div className="menu-pop">
+              <button onClick={() => { window.confirm(t('confirmNew')) && setReset((n) => n + 1); closeMenu(); }}>{t('newProject')}</button>
+              <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>{t('importFile')}</button>
+              <button onClick={() => { exportProject(); closeMenu(); }}>{t('exportFile')}</button>
+            </div>
+          </details>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void importProject(e.target.files?.[0])} />
         </div>
       </header>
 
-      <main className={tab === 'code' ? '' : 'wide'}>
-        <section className="editor">
-          <Editor lang={lang} onCode={setGen} onWorkspace={(w) => (wsRef.current = w)} resetToken={reset} load={load} />
-        </section>
+      <main className="ide">
+        <aside className="left">
+          <div className="left-scroll">
+            <SimPanel sim={sim} lang={lang} simCode={gen.simCode} used={gen.used} />
+          </div>
+          <div className="dl-bar">
+            <button className="export-btn" onClick={() => setExportOpen(true)} disabled={!gen.code}>
+              ⬇ {t('exportBtn')}
+            </button>
+            <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
+            <button className="icon-btn" onClick={exportProject} title={t('save')} aria-label={t('save')}>💾</button>
+          </div>
+        </aside>
 
-        <aside className="side">
-          <nav className="tabs">
-            {tabs.map(([k, label]) => (
-              <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-                {t(label)}
-              </button>
-            ))}
-          </nav>
-
-          {tab === 'code' && (
-            <div className="panel">
+        <section className="work">
+          <div className={`pane ${view === 'blocks' ? '' : 'hidden'}`}>
+            <Editor lang={lang} onCode={setGen} onWorkspace={(w) => (wsRef.current = w)} resetToken={reset} load={load} />
+          </div>
+          {view === 'js' && (
+            <div className="pane js-view">
               {conflict && <div className="warn">{t('pinConflict')}</div>}
-              {gen.provisional.length > 0 && (
-                <div className="warn">
-                  {t('provisional')} {gen.provisional.map((x) => blockLabel(x, t)).join(', ')}
-                </div>
-              )}
-              <pre className="code">{gen.code || t('emptyCode')}</pre>
-              <div className="row">
-                <button onClick={copy} disabled={!gen.code}>{copied ? t('copied') : t('copy')}</button>
-                <button onClick={() => saveBlob(gen.code, 'main.ts', 'text/plain')} disabled={!gen.code}>{t('download')}</button>
-                <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer">
-                  {t('openMakeCode')}
-                </a>
-              </div>
-              <details open>
-                <summary>{t('exportHelpTitle')}</summary>
-                <ol>
-                  <li>{t('exportHelp1')}</li>
-                  <li>{t('exportHelp2')}</li>
-                  <li>{t('exportHelp3')}</li>
-                  <li>{t('exportHelp4')}</li>
-                </ol>
-              </details>
+              <pre className="code js">{gen.code || t('emptyCode')}</pre>
             </div>
           )}
-          {tab === 'sim' && <SimPanel sim={sim} lang={lang} simCode={gen.simCode} used={gen.used} />}
-          {tab === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} />}
-          {tab === 'lessons' && (
-            <LessonsPanel
-              lang={lang}
-              simCode={gen.simCode}
-              onLoad={(json) => setLoad({ n: Date.now(), json })}
-              onWiring={(id) => {
-                setWiringFocus(id);
-                setTab('wiring');
-              }}
-            />
+
+          {drawer && (
+            <aside className="drawer" aria-label={drawer}>
+              <button className="drawer-close" onClick={() => setDrawer(null)} aria-label={t('close')}>✕</button>
+              {drawer === 'lessons' && (
+                <LessonsPanel
+                  lang={lang}
+                  simCode={gen.simCode}
+                  onLoad={(json) => { setLoad({ n: Date.now(), json }); setView('blocks'); }}
+                  onWiring={(id) => { setWiringFocus(id); setDrawer('wiring'); }}
+                />
+              )}
+              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} />}
+            </aside>
           )}
-        </aside>
+        </section>
       </main>
+
+      {exportOpen && (
+        <div className="modal-back" onClick={() => setExportOpen(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={t('exportHelpTitle')} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <strong>{t('exportHelpTitle')}</strong>
+              <button className="icon-btn" onClick={() => setExportOpen(false)} aria-label={t('close')}>✕</button>
+            </div>
+            {conflict && <div className="warn">{t('pinConflict')}</div>}
+            {gen.provisional.length > 0 && (
+              <div className="warn">{t('provisional')} {gen.provisional.map((x) => blockLabel(x, t)).join(', ')}</div>
+            )}
+            <ol className="steps">
+              <li>{t('exportHelp1')}</li>
+              <li>{t('exportHelp2')}</li>
+              <li>{t('exportHelp3')}</li>
+              <li>{t('exportHelp4')}</li>
+            </ol>
+            <pre className="code">{gen.code || t('emptyCode')}</pre>
+            <div className="row">
+              <button className="primary" onClick={copy} disabled={!gen.code}>{copied ? t('copied') : t('copy')}</button>
+              <button onClick={() => saveBlob(gen.code, `${fileBase}.ts`, 'text/plain')} disabled={!gen.code}>{t('download')}</button>
+              <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer">{t('openMakeCode')}</a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

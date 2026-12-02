@@ -1,12 +1,12 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Lang } from '../i18n';
 import { OLED_COLS, OLED_ROWS, SCENARIOS, SENSORS, type Sim, type SensorId } from './runtime';
 
 const T = {
   th: {
-    run: 'เริ่มทำงาน', stop: 'หยุด', speed: 'ความเร็ว', scenario: 'สถานการณ์', sensors: 'เซนเซอร์จำลอง',
+    run: 'เริ่ม', stop: 'หยุด', restart: 'เริ่มใหม่', speed: 'ความเร็ว', scenario: 'สถานการณ์', sensors: 'เซนเซอร์จำลอง',
     oled: 'จอ OLED', servo: 'เซอร์โว', iot: 'SmartIoT (จำลอง)', charts: 'กราฟค่าเซนเซอร์', time: 'เวลาจำลอง',
-    empty: 'ยังไม่มีข้อความ', empty2: 'ลากบล็อกมาต่อกันก่อน แล้วกดเริ่มทำงาน', changed: 'โค้ดมีการเปลี่ยนแปลง กดเริ่มทำงานใหม่เพื่อดูผล',
+    empty2: 'ลากบล็อกมาต่อกันก่อน แล้วกดเริ่ม', changed: 'โค้ดมีการเปลี่ยนแปลง กดเริ่มใหม่เพื่อดูผล',
     loop: 'โปรแกรมวนซ้ำโดยไม่มีการหยุดรอ ให้เพิ่มบล็อก "หยุดรอ" ในลูป', err: 'เกิดข้อผิดพลาด', tone: 'เสียง', noIot: 'ยังไม่มีการส่งข้อมูล',
     sc_manual: 'ปรับเอง', sc_dry: 'ดินแห้งลงเรื่อย ๆ', sc_wetting: 'รดน้ำ ดินเปียกขึ้น', sc_tank: 'น้ำในถังหมดลง',
     sc_intruder: 'มีผู้บุกรุกเดินเข้า-ออก', sc_hotday: 'วันที่อากาศร้อนขึ้น',
@@ -14,9 +14,9 @@ const T = {
     temperature: 'อุณหภูมิ', humidity: 'ความชื้นอากาศ', pressure: 'ความกดอากาศ',
   },
   en: {
-    run: 'Run', stop: 'Stop', speed: 'Speed', scenario: 'Scenario', sensors: 'Virtual sensors',
+    run: 'Start', stop: 'Stop', restart: 'Restart', speed: 'Speed', scenario: 'Scenario', sensors: 'Virtual sensors',
     oled: 'OLED display', servo: 'Servo', iot: 'SmartIoT (simulated)', charts: 'Sensor charts', time: 'Sim time',
-    empty: 'no text yet', empty2: 'Snap some blocks together, then press Run', changed: 'Code changed. Press Run again to see the result.',
+    empty2: 'Snap some blocks together, then press Start', changed: 'Code changed. Press Restart to see the result.',
     loop: 'The program loops without pausing. Add a "pause" block inside the loop.', err: 'Error', tone: 'Sound', noIot: 'Nothing uploaded yet',
     sc_manual: 'Manual', sc_dry: 'Soil keeps drying', sc_wetting: 'Watering: soil getting wet', sc_tank: 'Tank draining',
     sc_intruder: 'Intruder comes and goes', sc_hotday: 'A day getting hotter',
@@ -42,6 +42,15 @@ function Spark({ data, min, max }: { data: number[]; min: number; max: number })
   );
 }
 
+function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="sec" open={open}>
+      <summary>{title}</summary>
+      <div className="sec-body">{children}</div>
+    </details>
+  );
+}
+
 interface Props {
   sim: Sim;
   lang: Lang;
@@ -49,6 +58,7 @@ interface Props {
   used: string[];
 }
 
+/** MakeCode-style simulator column: board + start/stop on top, collapsible parts below. */
 export default function SimPanel({ sim, lang, simCode, used }: Props) {
   const t = T[lang];
   useSyncExternalStore(sim.subscribe, sim.getVersion);
@@ -86,87 +96,90 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
   const servoPins = Object.keys(s.servos);
   const oled = s.oled.slice(-OLED_ROWS);
   const errText = s.error === 'loop-without-pause' ? t.loop : s.error;
+  const usesOled = used.some((u) => u.startsWith('o_oled'));
+  const usesIot = used.some((u) => u.startsWith('i_'));
+  const usedSensors = SENSORS.filter((d) => used.includes(USED_BY[d.id]));
 
   return (
-    <div className="panel sim">
-      <div className="row">
-        <button className="primary" onClick={s.running ? stop : run} disabled={!simCode && !s.running}>
-          {s.running ? `■ ${t.stop}` : `▶ ${t.run}`}
-        </button>
-        <label className="inline">
-          {t.speed}
-          <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
-            {[1, 5, 20, 100].map((x) => <option key={x} value={x}>{x}×</option>)}
-          </select>
-        </label>
-        <span className="muted">{t.time}: {(s.time / 1000).toFixed(1)} s</span>
-      </div>
-      {!simCode && <div className="hint">{t.empty2}</div>}
-      {s.running && ranCode !== null && ranCode !== simCode && <div className="warn">{t.changed}</div>}
-      {errText && <div className="warn err">{t.err}: {errText}</div>}
-
-      <div className="sim-grid">
-        <div className="card">
-          <svg viewBox="0 0 220 170" className="mb-svg" role="img" aria-label="micro:bit">
-            <rect x="4" y="4" width="212" height="162" rx="14" className="mb-body" />
-            {s.leds.map((row, y) =>
-              row.map((on, x) => (
-                <rect key={`${x}-${y}`} x={56 + x * 22} y={22 + y * 22} width="14" height="14" rx="3" className={on ? 'led on' : 'led'} />
-              )),
-            )}
-            <g className="btn-g" onClick={() => sim.pressButton('A')} role="button" aria-label="Button A" tabIndex={0}
-              onKeyDown={(e) => e.key === 'Enter' && sim.pressButton('A')}>
-              <circle cx="26" cy="86" r="14" className="mb-btn" />
-              <text x="26" y="91" textAnchor="middle" className="mb-t">A</text>
-            </g>
-            <g className="btn-g" onClick={() => sim.pressButton('B')} role="button" aria-label="Button B" tabIndex={0}
-              onKeyDown={(e) => e.key === 'Enter' && sim.pressButton('B')}>
-              <circle cx="194" cy="86" r="14" className="mb-btn" />
-              <text x="194" y="91" textAnchor="middle" className="mb-t">B</text>
-            </g>
-            <text x="110" y="150" textAnchor="middle" className="mb-t">{s.text || ' '}</text>
-          </svg>
-          <div className="muted small">{t.tone}: {s.tone ? `♪ ${s.tone} Hz` : '—'}</div>
-        </div>
-
-        <div className="card">
-          <div className="card-title">{t.oled}</div>
-          <pre className="oled" aria-label="OLED">
-            {s.oledOn
-              ? Array.from({ length: OLED_ROWS }, (_, i) => (oled[i] ?? '').padEnd(OLED_COLS, ' ')).join('\n')
-              : ''}
-          </pre>
-        </div>
-
-        <div className="card">
-          <div className="card-title">{t.servo}</div>
-          {servoPins.length === 0 ? (
-            <div className="muted small">—</div>
-          ) : (
-            <div className="servos">
-              {servoPins.map((p) => (
-                <div key={p} className="servo">
-                  <svg viewBox="0 0 100 60" className="servo-svg">
-                    <path d="M 10 55 A 40 40 0 0 1 90 55" className="dial" />
-                    <line x1="50" y1="55" x2={50 - 38 * Math.cos((s.servos[p] * Math.PI) / 180)} y2={55 - 38 * Math.sin((s.servos[p] * Math.PI) / 180)} className="needle" />
-                  </svg>
-                  <div className="small">{p}: {Math.round(s.servos[p])}°</div>
-                </div>
-              ))}
-            </div>
+    <div className="simcol">
+      <div className="board-card">
+        <svg viewBox="0 0 220 170" className="mb-svg" role="img" aria-label="micro:bit">
+          <rect x="4" y="4" width="212" height="162" rx="14" className="mb-body" />
+          {s.leds.map((row, y) =>
+            row.map((on, x) => (
+              <rect key={`${x}-${y}`} x={56 + x * 22} y={22 + y * 22} width="14" height="14" rx="3" className={on ? 'led on' : 'led'} />
+            )),
           )}
-        </div>
+          <g className="btn-g" onClick={() => sim.pressButton('A')} role="button" aria-label="Button A" tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && sim.pressButton('A')}>
+            <circle cx="26" cy="86" r="14" className="mb-btn" />
+            <text x="26" y="91" textAnchor="middle" className="mb-t">A</text>
+          </g>
+          <g className="btn-g" onClick={() => sim.pressButton('B')} role="button" aria-label="Button B" tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && sim.pressButton('B')}>
+            <circle cx="194" cy="86" r="14" className="mb-btn" />
+            <text x="194" y="91" textAnchor="middle" className="mb-t">B</text>
+          </g>
+          <text x="110" y="150" textAnchor="middle" className="mb-t">{s.text || ' '}</text>
+        </svg>
 
-        <div className="card">
-          <div className="card-title">{t.iot}</div>
-          <pre className="log">{s.iotLog.length ? s.iotLog.join('\n') : t.noIot}</pre>
+        <div className="sim-controls">
+          <button className={`round ${s.running ? 'stop' : 'go'}`} onClick={s.running ? stop : run}
+            disabled={!simCode && !s.running} title={s.running ? t.stop : t.run} aria-label={s.running ? t.stop : t.run}>
+            {s.running ? '■' : '▶'}
+          </button>
+          <button className="round" onClick={run} disabled={!simCode} title={t.restart} aria-label={t.restart}>↻</button>
+          <label className="inline">
+            <span className="sr">{t.speed}</span>
+            <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label={t.speed}>
+              {[1, 5, 20, 100].map((x) => <option key={x} value={x}>{x}×</option>)}
+            </select>
+          </label>
+          <span className="muted small time">{(s.time / 1000).toFixed(1)} s</span>
         </div>
+        <div className="muted small center">{t.tone}: {s.tone ? `♪ ${s.tone} Hz` : '—'}</div>
+        {!simCode && <div className="hint center">{t.empty2}</div>}
+        {s.running && ranCode !== null && ranCode !== simCode && <div className="warn">{t.changed}</div>}
+        {errText && <div className="warn err">{t.err}: {errText}</div>}
       </div>
 
-      <div className="card">
-        <div className="card-title">
-          {t.sensors}
+      <div className="sim-sections">
+        {(usesOled || s.oledOn) && (
+          <Section title={t.oled} open>
+            <pre className="oled" aria-label="OLED">
+              {s.oledOn ? Array.from({ length: OLED_ROWS }, (_, i) => (oled[i] ?? '').padEnd(OLED_COLS, ' ')).join('\n') : ''}
+            </pre>
+          </Section>
+        )}
+
+        {(servoPins.length > 0 || used.includes('o_servo')) && (
+          <Section title={t.servo} open>
+            <div className="servos">
+              {(servoPins.length ? servoPins : ['P10']).map((p) => {
+                const deg = s.servos[p] ?? 0;
+                return (
+                  <div key={p} className="servo">
+                    <svg viewBox="0 0 100 60" className="servo-svg">
+                      <path d="M 10 55 A 40 40 0 0 1 90 55" className="dial" />
+                      <line x1="50" y1="55" x2={50 - 38 * Math.cos((deg * Math.PI) / 180)} y2={55 - 38 * Math.sin((deg * Math.PI) / 180)} className="needle" />
+                    </svg>
+                    <div className="small">{p}: {Math.round(deg)}°</div>
+                  </div>
+                );
+              })}
+            </div>
+          </Section>
+        )}
+
+        {(usesIot || s.iotLog.length > 0) && (
+          <Section title={t.iot} open>
+            <pre className="log">{s.iotLog.length ? s.iotLog.join('\n') : t.noIot}</pre>
+          </Section>
+        )}
+
+        <Section title={t.sensors} open>
           <select
+            className="wide-select"
             value={scenarioId}
             onChange={(e) => {
               setScenarioId(e.target.value);
@@ -174,35 +187,34 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
             }}
             aria-label={t.scenario}
           >
-            {SCENARIOS.map((x) => <option key={x.id} value={x.id}>{t[`sc_${x.id}` as keyof typeof t]}</option>)}
+            {SCENARIOS.map((x) => <option key={x.id} value={x.id}>{t.scenario}: {t[`sc_${x.id}` as keyof typeof t]}</option>)}
           </select>
-        </div>
-        {SENSORS.map((d) => (
-          <label key={d.id} className={`sensor ${used.includes(USED_BY[d.id]) ? 'used' : ''}`}>
-            <span>{t[d.id as keyof typeof t]}</span>
-            {d.id === 'pir' ? (
-              <input type="checkbox" checked={s.sensors.pir >= 1} onChange={(e) => sim.setSensor('pir', e.target.checked ? 1 : 0)} />
-            ) : (
-              <input type="range" min={d.min} max={d.max} step={d.step} value={s.sensors[d.id]} onChange={(e) => sim.setSensor(d.id, Number(e.target.value))} />
-            )}
-            <output>{d.id === 'pir' ? (s.sensors.pir >= 1 ? 'ON' : 'OFF') : `${Math.round(s.sensors[d.id] * 10) / 10} ${d.unit}`}</output>
-          </label>
-        ))}
-      </div>
+          {SENSORS.map((d) => (
+            <label key={d.id} className={`sensor ${used.includes(USED_BY[d.id]) ? 'used' : ''}`}>
+              <span>{t[d.id as keyof typeof t]}</span>
+              {d.id === 'pir' ? (
+                <input type="checkbox" checked={s.sensors.pir >= 1} onChange={(e) => sim.setSensor('pir', e.target.checked ? 1 : 0)} />
+              ) : (
+                <input type="range" min={d.min} max={d.max} step={d.step} value={s.sensors[d.id]} onChange={(e) => sim.setSensor(d.id, Number(e.target.value))} />
+              )}
+              <output>{d.id === 'pir' ? (s.sensors.pir >= 1 ? 'ON' : 'OFF') : `${Math.round(s.sensors[d.id] * 10) / 10} ${d.unit}`}</output>
+            </label>
+          ))}
+        </Section>
 
-      {SENSORS.some((d) => used.includes(USED_BY[d.id])) && (
-        <div className="card">
-          <div className="card-title">{t.charts}</div>
-          <div className="charts">
-            {SENSORS.filter((d) => used.includes(USED_BY[d.id])).map((d) => (
-              <div key={d.id} className="chart">
-                <span className="small">{t[d.id as keyof typeof t]}</span>
-                <Spark data={hist[d.id] ?? []} min={d.min} max={d.max} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        {usedSensors.length > 0 && (
+          <Section title={t.charts}>
+            <div className="charts">
+              {usedSensors.map((d) => (
+                <div key={d.id} className="chart">
+                  <span className="small">{t[d.id as keyof typeof t]}</span>
+                  <Spark data={hist[d.id] ?? []} min={d.min} max={d.max} />
+                </div>
+              ))}
+            </div>
+          </Section>
+        )}
+      </div>
     </div>
   );
 }
