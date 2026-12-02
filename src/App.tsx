@@ -145,6 +145,12 @@ export default function App() {
     setDrawer(next);
     if (next && isNarrow()) setSimOpen(false);
   };
+  /** lesson step "Test": show the simulator and run the current program */
+  const testLesson = () => {
+    setSimOpen(true);
+    if (isNarrow()) setDrawer(null);
+    runSim();
+  };
   const toggleSim = () => {
     const next = !simOpen;
     setSimOpen(next);
@@ -239,6 +245,7 @@ export default function App() {
                   simCode={gen.simCode}
                   onLoad={(json) => { setLoad({ n: Date.now(), json }); setView('blocks'); }}
                   onWiring={(id) => { setWiringFocus(id); setDrawer('wiring'); }}
+                  onTest={testLesson}
                 />
               )}
               {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} />}
