@@ -7,6 +7,7 @@ import { registerKitBlocks } from './blocks/kit';
 import { makeToolbox } from './blocks/toolbox';
 import { cuagriTheme, installCategoryStyles } from './blocks/categories';
 import { buildSearchIndex, searchBlocks } from './blocks/search';
+import { Icon } from './icons';
 import { generateCode, type GenResult } from './blocks/generator';
 import { markDuplicateHandlers } from './blocks/duplicates';
 
@@ -73,9 +74,11 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     if (import.meta.env.DEV) (window as unknown as { __ws?: unknown }).__ws = ws; // handy for debugging in the dev server
     // toolbox search: a hidden category whose flyout shows the matching blocks
     indexRef.current = buildSearchIndex(tbDef);
+    // the built-in variables drawer plus a title like the other categories
+    ws.registerToolboxCategoryCallback('CUAGRI_VARIABLES', (w) => [{ kind: 'label', text: t('catVariables') }, ...(Blockly.Variables.flyoutCategory(w) as unknown as Blockly.utils.toolbox.FlyoutItemInfo[])] as Blockly.utils.toolbox.FlyoutItemInfoArray);
     ws.registerToolboxCategoryCallback('CUAGRI_SEARCH', () => resultsRef.current as Blockly.utils.toolbox.FlyoutItemInfoArray);
     setQuery('');
-    setTbW(ws.getToolbox()?.getWidth() ?? 150);
+    setTbW(150);
     cb.current.onWorkspace(ws);
 
     try {
@@ -101,9 +104,13 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
 
     const ro = new ResizeObserver(() => {
       Blockly.svgResize(ws);
-      setTbW(ws.getToolbox()?.getWidth() ?? 150);
+      const tbEl = host.current?.querySelector('.blocklyToolbox') as HTMLElement | null;
+      setTbW(tbEl ? tbEl.clientWidth : (ws.getToolbox()?.getWidth() ?? 150)); // excludes the toolbox scrollbar
     });
     ro.observe(host.current!);
+    // the toolbox itself resizes when its scrollbar appears (e.g. after opening "Advanced")
+    const tbElement = host.current!.querySelector('.blocklyToolbox');
+    if (tbElement) ro.observe(tbElement);
 
     // --- select mode: intercept pointer input on the workspace (not the toolbox / flyout / controls) ---
     setSel([]);
@@ -219,7 +226,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
       return;
     }
     const found = searchBlocks(indexRef.current, query);
-    resultsRef.current = found.length ? found : [{ kind: 'label', text: t('searchNone') }];
+    resultsRef.current = [{ kind: 'label', text: t('searchTitle') }, ...(found.length ? found : [{ kind: 'label', text: t('searchNone') }])];
     if (item) {
       row?.show(); // the "Search results" row is only visible while there is a query
       tb.clearSelection();
@@ -287,7 +294,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
   return (
     <>
       <div ref={host} className={`blockly-host ${selectMode ? 'select-mode' : ''}`} />
-      <div className="tb-search" style={{ width: Math.max(tbW, 120) - 12 }}>
+      <div className="tb-search" style={{ width: Math.max(tbW, 100) - 12 }}>
         <input
           type="search"
           value={query}
@@ -296,7 +303,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
           aria-label={t('searchPlaceholder')}
           onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
         />
-        <span className="tb-search-ico" aria-hidden>🔍</span>
+        <span className="tb-search-ico" aria-hidden><Icon name="search" size={16} /></span>
       </div>
       <button
         className={`sel-toggle ${selectMode ? 'on' : ''}`}

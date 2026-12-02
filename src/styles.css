@@ -172,7 +172,7 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 /* ---------- Blockly chrome follows the page theme ---------- */
 .blocklyToolbox, .blocklyToolboxDiv { background: var(--panel) !important; border-right: 1px solid var(--line); }
 .blocklyToolboxCategoryLabel { color: var(--ink) !important; font-weight: 600; font-size: 13px; }
-.blocklyFlyoutBackground { fill: var(--panel) !important; fill-opacity: .97 !important; }
+.blocklyFlyoutBackground { fill: #4a4a4a !important; fill-opacity: 1 !important; }
 .blocklyMainBackground { fill: var(--ws) !important; }
 .blocklyGridPattern line { stroke: var(--line); }
 .blocklyToolboxCategoryContainer { padding-top: 6px; }
@@ -492,3 +492,11 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .w-bubble text { fill: #0b3d22; font: 700 12px system-ui, sans-serif; }
 .w-role rect { fill: #ff7a00; stroke: #fff; stroke-width: 1.5; }
 .w-role text { fill: #1b1b1b; font: 700 10px system-ui, sans-serif; }
+
+/* toolbox search: stay clear of the toolbox scrollbar, SVG icon, Thai text on the optical centre */
+.tb-search input { height: 38px; padding: 9px 30px 0 10px; box-sizing: border-box; line-height: 29px; }
+.tb-search-ico { display: flex; align-items: center; justify-content: center; right: 9px; opacity: .7; font-size: 0; }
+
+/* MakeCode-like block drawer: dark grey panel with a shadow, white category title */
+.blocklyFlyout { filter: drop-shadow(4px 0 10px rgba(0, 0, 0, .35)); }
+.blocklyFlyoutLabel .blocklyFlyoutLabelText, .blocklyFlyoutLabelText { fill: #fff !important; font-size: 20px !important; font-weight: 700 !important; }

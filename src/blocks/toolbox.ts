@@ -17,7 +17,8 @@ const cat = (t: T, id: CatId, nameKey: string, contents: unknown[], extra: Recor
   name: t(nameKey),
   colour: CAT[id],
   cssConfig: catCss(id),
-  contents,
+  // MakeCode shows the category name as a title above its blocks; categories that only hold sub-categories have none
+  contents: (contents[0] as { kind?: string } | undefined)?.kind === 'category' ? contents : [{ kind: 'label', text: t(nameKey) }, ...contents],
   ...extra,
 });
 
@@ -52,7 +53,7 @@ export function makeToolbox(t: T) {
         { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' },
         { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' },
       ]),
-      { kind: 'category', name: t('catVariables'), colour: CAT.variables, cssConfig: catCss('variables'), custom: 'VARIABLE' },
+      { kind: 'category', name: t('catVariables'), colour: CAT.variables, cssConfig: catCss('variables'), custom: 'CUAGRI_VARIABLES' },
       cat(t, 'math', 'catMath', [
         blk('math_number'),
         blk('math_arithmetic', { A: n(1), B: n(1) }),
