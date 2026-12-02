@@ -11,7 +11,7 @@ const T = {
     steps: ['ต่อเซนเซอร์', 'เขียนบล็อก', 'ทดสอบ', 'ตรวจงาน'],
     s1: 'ดูว่าต้องต่อเซนเซอร์ตัวไหนเข้ากับพอร์ตใดของ IoT:bit', s1btn: 'ดูวิธีต่อเซนเซอร์', s1none: 'บทนี้ยังไม่ใช้เซนเซอร์ ข้ามไปขั้นต่อไปได้เลย',
     prep: 'เตรียมบอร์ดก่อน: ใส่ micro:bit ลงใน IoT:bit แล้วต่อสาย USB เข้าคอมพิวเตอร์',
-    s2: 'เริ่มจากบล็อกตั้งต้น แล้วต่อบล็อกให้ตรงกับเป้าหมาย', s2btn: 'เริ่มบทเรียน (โหลดบล็อกตั้งต้น)',
+    s2: 'ทำตามลำดับนี้ (กดปุ่มด้านล่างเพื่อโหลดบล็อกตั้งต้นก่อน)', s2btn: 'เริ่มบทเรียน (โหลดบล็อกตั้งต้น)',
     s3: 'รันในตัวจำลอง ลองปรับค่าเซนเซอร์หรือเลือกสถานการณ์ดูว่าโปรแกรมตอบสนองถูกไหม', s3btn: 'ทดสอบในตัวจำลอง',
     s4: 'ระบบจะลองโปรแกรมของคุณกับสถานการณ์เหล่านี้', s4btn: 'ตรวจงาน', s4empty: 'ยังไม่มีบล็อกให้ตรวจ',
     next: 'ถัดไป', help: 'ต้องการคำแนะนำ?', hintLabel: 'คำแนะนำ', solution: 'ยังไม่เข้าใจ? ดูเฉลย',
@@ -23,7 +23,7 @@ const T = {
     steps: ['Sensors', 'Build', 'Test', 'Check'],
     s1: 'See which sensor goes into which port of the IoT:bit', s1btn: 'Sensor wiring guide', s1none: 'No sensors in this lesson yet. Skip to the next step.',
     prep: 'Prepare the board first: seat the micro:bit in the IoT:bit and plug the USB cable into your computer.',
-    s2: 'Start from the starter blocks, then build until it matches the goal', s2btn: 'Start lesson (load starter blocks)',
+    s2: 'Follow these steps (press the button below to load the starter blocks first)', s2btn: 'Start lesson (load starter blocks)',
     s3: 'Run it in the simulator; change sensor values or pick a scenario and watch the response', s3btn: 'Test in simulator',
     s4: 'The app tries your program against these situations', s4btn: 'Check my work', s4empty: 'No blocks to check yet',
     next: 'Next', help: 'Need help?', hintLabel: 'Hint', solution: 'Still stuck? Show solution',
@@ -131,6 +131,11 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
         return (
           <>
             <p>{t.s2}</p>
+            <ol className="cstep">
+              {lesson.build.map((b, k) => (
+                <li key={k}><span className="cnum">{k + 1}</span><span>{b[lang]}</span></li>
+              ))}
+            </ol>
             <div className="row">
               <button className="primary" onClick={() => { void askConfirm('replace', t.confirmLoad).then((ok) => { if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>
                 🧩 {t.s2btn}

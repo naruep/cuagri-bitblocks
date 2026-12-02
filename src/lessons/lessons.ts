@@ -11,6 +11,8 @@ export interface Lesson {
   title: L10n;
   goal: L10n;
   hint: L10n;
+  /** ordered recipe for the build step, assuming the starter blocks are loaded */
+  build: L10n[];
   parts: ModuleId[];
   starter: object;
   solution: object;
@@ -76,6 +78,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '1. สวัสดี micro:bit', en: '1. Hello micro:bit' },
     goal: { th: 'เมื่อกดปุ่ม A ให้ micro:bit แสดงตัวเลขบนหน้าจอ LED', en: 'When button A is pressed, show a number on the LED screen.' },
     hint: { th: 'ใช้บล็อก "เมื่อกดปุ่ม A" แล้วใส่ "แสดงตัวเลข"', en: 'Use "on button A pressed" and add "show number".' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เมื่อกดปุ่ม A\" ให้แล้ว)", en: "Load the starter (it already has \"on button A pressed\")" }, { th: "หมวด \"พื้นฐาน\": ลาก \"แสดงตัวเลข\" ไปใส่ข้างในบล็อก \"เมื่อกดปุ่ม A\"", en: "\"Basic\": drag \"show number\" inside \"on button A pressed\"" }, { th: "พิมพ์ตัวเลขที่อยากแสดง เช่น 1", en: "Type the number to show, e.g. 1" }],
     parts: [],
     starter: ws(onButton('A')),
     solution: ws(onButton('A', [showNum(1)])),
@@ -91,6 +94,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '2. อุณหภูมิอากาศบนจอ OLED', en: '2. Air temperature on OLED' },
     goal: { th: 'อ่านอุณหภูมิจาก BME280 แล้วแสดงบนจอ OLED ทุก 1 วินาที', en: 'Read temperature from the BME280 and show it on the OLED every second.' },
     hint: { th: 'เริ่มต้นจอ OLED ใน "เมื่อเริ่มต้น" แล้วใน "วนซ้ำ" ให้ล้างจอ แสดงข้อความ และแสดงตัวเลข', en: 'Initialize the OLED on start; in forever: clear, show text, show number.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เริ่มต้นจอ OLED\" \"ล้างจอ OLED\" และ \"หยุดรอ\" ให้แล้ว)", en: "Load the starter (it has \"initialize OLED\", \"clear OLED\" and \"pause\")" }, { th: "หมวด \"จอ OLED\": ลาก \"OLED แสดงข้อความ\" ต่อใต้ \"ล้างจอ OLED\" แล้วพิมพ์ Temp:", en: "\"OLED display\": drag \"OLED show string\" under \"clear OLED\" and type Temp:" }, { th: "หมวด \"จอ OLED\": ลาก \"OLED แสดงตัวเลข\" ต่อใต้ข้อความ (เหนือ \"หยุดรอ\")", en: "\"OLED display\": drag \"OLED show number\" under the text (above \"pause\")" }, { th: "หมวด \"เซนเซอร์\": ลาก \"BME280\" ไปวางในช่องตัวเลข แล้วเลือกเป็นอุณหภูมิ (°C)", en: "\"Sensors\": drag \"BME280\" into the number slot and choose temperature (°C)" }],
     parts: ['oled', 'bme280'],
     starter: ws(onStart([oledInit()]), forever([oledClear(), pause(1000)])),
     solution: ws(onStart([oledInit()]), forever([oledClear(), oledStr('Temp:'), oledNum(bme('temperature_C')), pause(1000)])),
@@ -112,6 +116,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '3. เตือนเมื่อดินแห้ง', en: '3. Dry soil alert' },
     goal: { th: 'ถ้าความชื้นดินต่ำกว่า 30 ให้ส่งเสียงเตือน', en: 'If soil moisture is below 30, play a warning sound.' },
     hint: { th: 'ใช้ "ถ้า ... ความชื้นดิน < 30 ... ส่งเสียง" ใน "วนซ้ำตลอดไป"', en: 'Use "if soil moisture < 30 then play tone" inside forever.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"วนซ้ำตลอดไป\" และ \"ถ้า\" ให้แล้ว)", en: "Load the starter (it has \"forever\" and \"if\")" }, { th: "หมวด \"เงื่อนไข\": ลาก บล็อกเปรียบเทียบ (0 = 0) ไปใส่ช่องของ \"ถ้า\" แล้วเปลี่ยนเครื่องหมายเป็น <", en: "\"Logic\": drag the compare block (0 = 0) into the \"if\" slot and change = to <" }, { th: "หมวด \"เซนเซอร์\": ลาก \"ความชื้นดิน\" ไปใส่ช่องซ้ายของบล็อกเปรียบเทียบ", en: "\"Sensors\": drag \"soil moisture\" into the left slot of the compare block" }, { th: "พิมพ์ 30 ในช่องขวา", en: "Type 30 in the right slot" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ไปใส่ในส่วน \"ทำ\" ของ \"ถ้า\"", en: "\"Music\": drag \"play tone\" into the \"then\" part of \"if\"" }],
     parts: ['soil'],
     starter: ws(forever([ifThen(null, [])], 20)),
     solution: ws(forever([ifThen(cmp('LT', SOIL(), 30), [beep()])], 20)),
@@ -133,6 +138,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '4. ระดับน้ำในถัง', en: '4. Water tank level' },
     goal: { th: 'แสดงระดับน้ำบน OLED และส่งเสียงเตือนเมื่อน้ำต่ำกว่า 10', en: 'Show the water level on the OLED and beep when it drops below 10.' },
     hint: { th: 'ใน "วนซ้ำ": ล้างจอ, แสดงระดับน้ำ, ถ้าน้ำ < 10 ให้ส่งเสียง, หยุดรอ 1 วินาที', en: 'In forever: clear, show level, if water < 10 play tone, pause 1 s.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เริ่มต้นจอ OLED\" \"ล้างจอ OLED\" และ \"หยุดรอ\" ให้แล้ว)", en: "Load the starter (it has \"initialize OLED\", \"clear OLED\" and \"pause\")" }, { th: "หมวด \"จอ OLED\": ลาก \"OLED แสดงข้อความ\" ต่อใต้ \"ล้างจอ OLED\" แล้วพิมพ์ Water:", en: "\"OLED display\": drag \"OLED show string\" under \"clear OLED\" and type Water:" }, { th: "ลาก \"OLED แสดงตัวเลข\" ต่อใต้ข้อความ แล้วใส่ \"ระดับน้ำ\" (หมวด \"เซนเซอร์\") ในช่องตัวเลข", en: "Drag \"OLED show number\" under it and put \"water level\" (\"Sensors\") in its slot" }, { th: "หมวด \"เงื่อนไข\": ลาก \"ถ้า\" ต่อใต้ (เหนือ \"หยุดรอ\") แล้วตั้งเงื่อนไข ระดับน้ำ < 10", en: "\"Logic\": drag \"if\" under it (above \"pause\") and set: water level < 10" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ไปใส่ในส่วน \"ทำ\" ของ \"ถ้า\"", en: "\"Music\": drag \"play tone\" into the \"then\" part of \"if\"" }],
     parts: ['oled', 'water'],
     starter: ws(onStart([oledInit()]), forever([oledClear(), pause(1000)])),
     solution: ws(
@@ -157,6 +163,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '5. โรงเรือนเปิดช่องระบายอากาศ', en: '5. Greenhouse vent' },
     goal: { th: 'ถ้าอุณหภูมิสูงกว่า 32 °C ให้เซอร์โวเปิดช่องระบายอากาศ (90°) ไม่เช่นนั้นปิด (0°)', en: 'If temperature is above 32 °C open the vent (servo 90°), otherwise close it (0°).' },
     hint: { th: 'ใช้บล็อก "ถ้า ... ไม่เช่นนั้น" แล้วสั่งเซอร์โวขา P10', en: 'Use an if/else block and drive the servo on P10.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"วนซ้ำตลอดไป\" และ \"ถ้า ... ไม่เช่นนั้น\" ให้แล้ว)", en: "Load the starter (it has \"forever\" and \"if ... else\")" }, { th: "หมวด \"เงื่อนไข\": ลาก บล็อกเปรียบเทียบไปใส่ช่องของ \"ถ้า\" แล้วเปลี่ยนเป็น >", en: "\"Logic\": drag the compare block into the \"if\" slot and change it to >" }, { th: "ซ้าย: \"BME280\" อุณหภูมิ (หมวด \"เซนเซอร์\") ขวา: พิมพ์ 32", en: "Left: \"BME280\" temperature (\"Sensors\"); right: type 32" }, { th: "หมวด \"เซอร์โว\": ลาก \"เซอร์โว\" ใส่ส่วน \"ทำ\" ตั้งขา P10 หมุนไป 90 องศา (เปิดช่องระบายอากาศ)", en: "\"Servo\": drag \"servo\" into \"then\": pin P10, 90 degrees (vent open)" }, { th: "ลาก \"เซอร์โว\" อีกอันใส่ส่วน \"ไม่เช่นนั้น\" ตั้ง P10 หมุนไป 0 องศา (ปิด)", en: "Another \"servo\" into \"else\": P10, 0 degrees (closed)" }],
     parts: ['bme280', 'servo'],
     starter: ws(forever([ifThen(null, [], [])], 20)),
     solution: ws(forever([ifThen(cmp('GT', bme('temperature_C'), 32), [servo(90)], [servo(0)])], 20)),
@@ -182,6 +189,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '6. เฝ้าระวังแปลง', en: '6. Farm watch' },
     goal: { th: 'ถ้า PIR ตรวจพบการเคลื่อนไหว และสิ่งที่เข้ามาอยู่ใกล้กว่า 30 ซม. ให้ส่งเสียงเตือน', en: 'If the PIR detects motion and the object is closer than 30 cm, sound an alarm.' },
     hint: { th: 'ใช้บล็อก "และ" เพื่อรวมเงื่อนไข PIR กับระยะทาง', en: 'Combine the PIR and distance conditions with "and".' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"วนซ้ำตลอดไป\" และ \"ถ้า\" ให้แล้ว)", en: "Load the starter (it has \"forever\" and \"if\")" }, { th: "หมวด \"เงื่อนไข\": ลาก \"และ\" ไปใส่ช่องของ \"ถ้า\"", en: "\"Logic\": drag \"and\" into the \"if\" slot" }, { th: "ช่องซ้ายของ \"และ\": ใส่ \"PIR ตรวจพบการเคลื่อนไหว\" (หมวด \"เซนเซอร์\")", en: "Left slot of \"and\": \"PIR detects motion\" (\"Sensors\")" }, { th: "ช่องขวาของ \"และ\": ใส่บล็อกเปรียบเทียบ \"ระยะทางอัลตราโซนิก < 30\"", en: "Right slot of \"and\": a compare block \"ultrasonic distance < 30\"" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ใส่ในส่วน \"ทำ\"", en: "\"Music\": drag \"play tone\" into \"then\"" }],
     parts: ['pir', 'sonar'],
     starter: ws(forever([ifThen(null, [])], 20)),
     solution: ws(forever([ifThen(and(PIR(), cmp('LT', SONAR(), 30)), [beep()])], 20)),
@@ -209,6 +217,7 @@ export const LESSONS: Lesson[] = [
     title: { th: '7. รดน้ำอัตโนมัติ', en: '7. Automatic irrigation' },
     goal: { th: 'ถ้าดิน < 30 เปิดวาล์ว (เซอร์โว 90°) ไม่เช่นนั้นปิด และถ้าน้ำในถัง < 10 ให้ส่งเสียงเตือน', en: 'Soil < 30: open the valve (servo 90°), else close it. Water tank < 10: beep.' },
     hint: { th: 'เริ่มต้นปิดวาล์ว (0°) ใน "เมื่อเริ่มต้น" แล้วตรวจดินกับน้ำใน "วนซ้ำ"', en: 'Close the valve (0°) on start; check soil and water in forever.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เซอร์โว 0 องศา\" ใน \"เมื่อเริ่มต้น\" = ปิดวาล์ว และ \"ถ้า\" ใน \"วนซ้ำ\")", en: "Load the starter (servo 0° on start = valve closed, and an \"if\" in forever)" }, { th: "\"ถ้า\" ตัวแรก: ระดับน้ำ < 10 แล้วใส่ \"ส่งเสียง\"", en: "First \"if\": water level < 10, then \"play tone\"" }, { th: "หมวด \"เงื่อนไข\": ลาก \"ถ้า ... ไม่เช่นนั้น\" ต่อใต้ ตั้งเงื่อนไข ความชื้นดิน < 30", en: "\"Logic\": drag \"if ... else\" under it with: soil moisture < 30" }, { th: "ใส่ \"เซอร์โว\" P10 90 องศา ในส่วน \"ทำ\" (เปิดวาล์ว) และ 0 องศา ในส่วน \"ไม่เช่นนั้น\" (ปิด)", en: "Servo P10 90° in \"then\" (valve open) and 0° in \"else\" (closed)" }],
     parts: ['soil', 'water', 'servo'],
     starter: ws(onStart([servo(0)]), forever([ifThen(null, [])])),
     solution: ws(
@@ -244,6 +253,7 @@ export const LESSONS: Lesson[] = [
       en: 'Connect WiFi and SmartIoT, then upload soil moisture, temperature, humidity and light every 5 s.',
     },
     hint: { th: 'ใส่บล็อกเชื่อมต่อใน "เมื่อเริ่มต้น" และบล็อก "ส่งข้อมูล" ใน "วนซ้ำ" พร้อมหยุดรอ 5000', en: 'Put the connect blocks in on start and the upload block in forever with pause 5000.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เมื่อเริ่มต้น\" และ \"วนซ้ำ\" พร้อม \"หยุดรอ 5000\")", en: "Load the starter (\"on start\" and a \"forever\" with \"pause 5000\")" }, { th: "หมวด \"ขั้นสูง\" → \"IoT (จำลอง)\": ลาก \"เชื่อมต่อ WiFi\" ใส่ใน \"เมื่อเริ่มต้น\"", en: "\"Advanced\" → \"IoT (simulated)\": drag \"connect WiFi\" into \"on start\"" }, { th: "ลาก \"เชื่อมต่อ SmartIoT\" ต่อใต้ \"เชื่อมต่อ WiFi\"", en: "Drag \"connect SmartIoT\" under \"connect WiFi\"" }, { th: "ลาก \"ส่งข้อมูลไป SmartIoT\" ใส่ใน \"วนซ้ำ\" เหนือ \"หยุดรอ\"", en: "Drag \"upload to SmartIoT\" into \"forever\" above \"pause\"" }, { th: "ข้อมูล1 = ความชื้นดิน (ต้องเป็นตัวแรก) · 2 = BME280 อุณหภูมิ · 3 = BME280 ความชื้นอากาศ · 4 = ความเข้มแสง", en: "data1 = soil moisture (must be first) · 2 = BME280 temperature · 3 = BME280 humidity · 4 = light intensity" }],
     parts: ['esp8266'],
     starter: ws(onStart([]), forever([pause(5000)])),
     solution: ws(
