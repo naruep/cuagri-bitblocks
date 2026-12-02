@@ -374,3 +374,14 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .linkbtn:hover { color: var(--ink); }
 .hint-box { border-left: 3px solid var(--sand); padding: 6px 10px; background: color-mix(in srgb, var(--sand) 12%, transparent); border-radius: 0 8px 8px 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 .hint-box p { margin: 0; }
+
+/* ======== v7: select mode (marquee select + delete) ======== */
+.sel-toggle { position: absolute; top: 10px; right: 16px; z-index: 40; border-radius: 999px; padding: 6px 12px; background: var(--panel); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.sel-toggle.on { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); font-weight: 700; }
+.sel-bar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--terq); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); font-size: 14px; }
+.sel-bar .danger { background: #e5393a; border-color: #e5393a; color: #fff; font-weight: 700; }
+.sel-bar .danger:disabled { opacity: .45; }
+.marquee { position: fixed; z-index: 2000; pointer-events: none; border: 2px dashed var(--terq); background: color-mix(in srgb, var(--terq) 18%, transparent); border-radius: 4px; }
+.blockly-host.select-mode .blocklyWorkspace, .blockly-host.select-mode .blocklyMainBackground, .blockly-host.select-mode .blocklyBlockCanvas { cursor: crosshair !important; }
+.blockly-host.select-mode .blocklyDraggable { cursor: pointer !important; }
+.cuagri-sel { stroke: #ffd54f !important; stroke-width: 4px !important; filter: drop-shadow(0 0 5px #ffd54f); }

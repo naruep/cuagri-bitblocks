@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Blockly from 'blockly';
 import * as ThMsg from 'blockly/msg/th';
 import * as EnMsg from 'blockly/msg/en';
@@ -34,6 +34,16 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
   const markRef = useRef<() => void>(() => undefined);
   const handledReset = useRef(resetToken);
   const handledLoad = useRef(load?.n ?? 0);
+
+  // ---- select mode: drag a rectangle (or click) to pick several blocks, then delete them together ----
+  const t = makeT(lang);
+  const [selectMode, setSelectMode] = useState(false);
+  const [sel, setSel] = useState<string[]>([]);
+  const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const modeRef = useRef(false);
+  const selRef = useRef<string[]>([]);
+  modeRef.current = selectMode;
+  selRef.current = sel;
 
   useEffect(() => {
     const t = makeT(lang);
@@ -75,7 +85,64 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     const ro = new ResizeObserver(() => Blockly.svgResize(ws));
     ro.observe(host.current!);
 
+    // --- select mode: intercept pointer input on the workspace (not the toolbox / flyout / controls) ---
+    setSel([]);
+    const hostEl = host.current!;
+    const SKIP =
+      '.blocklyToolbox, .blocklyToolboxDiv, .blocklyFlyout, .blocklyZoom, .blocklyTrash, .blocklyScrollbarHandle, .blocklyScrollbarBackground, .blocklyWidgetDiv, .blocklyDropDownDiv';
+    const ownRect = (b: Blockly.BlockSvg) => b.pathObject.svgPath.getBoundingClientRect();
+    const pickable = () => ws.getAllBlocks(false).filter((b) => !b.isShadow() && b.isDeletable());
+    const onDown = (e: PointerEvent) => {
+      if (!modeRef.current || e.button !== 0) return;
+      const target = e.target as Element;
+      if (target.closest(SKIP)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      const sx = e.clientX;
+      const sy = e.clientY;
+      let moved = false;
+      const move = (ev: PointerEvent) => {
+        if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        moved = true;
+        setMarquee({ x: Math.min(sx, ev.clientX), y: Math.min(sy, ev.clientY), w: Math.abs(ev.clientX - sx), h: Math.abs(ev.clientY - sy) });
+      };
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        setMarquee(null);
+        if (moved) {
+          const l = Math.min(sx, ev.clientX);
+          const r = Math.max(sx, ev.clientX);
+          const tp = Math.min(sy, ev.clientY);
+          const bt = Math.max(sy, ev.clientY);
+          // a block is picked when most of its own outline (not its children) is inside the rectangle
+          const hits = pickable()
+            .filter((b) => {
+              const pr = ownRect(b as Blockly.BlockSvg);
+              const w = Math.min(r, pr.right) - Math.max(l, pr.left);
+              const h = Math.min(bt, pr.bottom) - Math.max(tp, pr.top);
+              return w > 0 && h > 0 && (w * h) / (pr.width * pr.height || 1) >= 0.6;
+            })
+            .map((b) => b.id);
+          setSel((prev) => (ev.shiftKey ? [...new Set([...prev, ...hits])] : hits));
+        } else {
+          // a plain click toggles the block under the pointer (clicking empty space clears the selection)
+          const id = target.closest('.blocklyBlock')?.getAttribute('data-id');
+          let b = id ? ws.getBlockById(id) : null;
+          while (b && b.isShadow()) b = b.getParent();
+          if (b) setSel((prev) => (prev.includes(b!.id) ? prev.filter((x) => x !== b!.id) : [...prev, b!.id]));
+          else setSel([]);
+        }
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    };
+    hostEl.addEventListener('pointerdown', onDown, true);
+
     return () => {
+      hostEl.removeEventListener('pointerdown', onDown, true);
       ro.disconnect();
       ws.dispose();
       wsRef.current = null;
@@ -112,5 +179,82 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     ws.scrollCenter();
   }, [load]);
 
-  return <div ref={host} className="blockly-host" />;
+  // outline the picked blocks
+  useEffect(() => {
+    const ws = wsRef.current;
+    if (!ws) return;
+    for (const b of ws.getAllBlocks(false)) (b as Blockly.BlockSvg).pathObject.svgPath.classList.remove('cuagri-sel');
+    for (const id of sel) {
+      const b = ws.getBlockById(id) as Blockly.BlockSvg | null;
+      b?.pathObject.svgPath.classList.add('cuagri-sel');
+    }
+  }, [sel]);
+
+  const leaveSelectMode = () => {
+    setSelectMode(false);
+    setSel([]);
+    setMarquee(null);
+  };
+
+  const selectAll = () => {
+    const ws = wsRef.current;
+    if (ws) setSel(ws.getAllBlocks(false).filter((b) => !b.isShadow() && b.isDeletable()).map((b) => b.id));
+  };
+
+  const deleteSelected = () => {
+    const ws = wsRef.current;
+    const ids = selRef.current;
+    if (!ws || ids.length === 0) return;
+    if (ids.length >= 5 && !window.confirm(t('confirmDelSel').replace('%n', String(ids.length)))) return;
+    // one undo group: Ctrl+Z brings every deleted block back at once
+    Blockly.Events.setGroup(true);
+    try {
+      for (const id of ids) {
+        const b = ws.getBlockById(id);
+        if (b) b.dispose(true);
+      }
+    } finally {
+      Blockly.Events.setGroup(false);
+    }
+    leaveSelectMode();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape' && (modeRef.current || selRef.current.length)) {
+        leaveSelectMode();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && modeRef.current && selRef.current.length) {
+        e.preventDefault();
+        deleteSelected();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
+  return (
+    <>
+      <div ref={host} className={`blockly-host ${selectMode ? 'select-mode' : ''}`} />
+      <button
+        className={`sel-toggle ${selectMode ? 'on' : ''}`}
+        onClick={() => (selectMode ? leaveSelectMode() : setSelectMode(true))}
+        aria-pressed={selectMode}
+        title={t('selectMode')}
+      >
+        ⬚ <span className="lbl">{t('selectMode')}</span>
+      </button>
+      {selectMode && (
+        <div className="sel-bar" role="status">
+          <span>{sel.length > 0 ? t('selCount').replace('%n', String(sel.length)) : t('selectHint')}</span>
+          <button onClick={selectAll}>{t('selectAll')}</button>
+          <button className="danger" onClick={deleteSelected} disabled={sel.length === 0}>🗑 {t('delSel')}</button>
+          <button onClick={leaveSelectMode}>{t('cancel')}</button>
+        </div>
+      )}
+      {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
+    </>
+  );
 }
