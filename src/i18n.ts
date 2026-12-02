@@ -5,6 +5,8 @@ type Dict = Record<string, string>;
 const th: Dict = {
   appTitle: 'CUAgri BitBlocks',
   appSubtitle: 'เรียนรู้ micro:bit สำหรับงานเกษตร',
+  facultyName: 'เกษตรศาสตร์บูรณาการ',
+  tabSimShort: 'ตัวจำลอง',
   tabCode: 'โค้ด',
   tabSim: 'ตัวจำลอง',
   tabWiring: 'ต่อสาย',
@@ -88,6 +90,8 @@ const th: Dict = {
 const en: Dict = {
   appTitle: 'CUAgri BitBlocks',
   appSubtitle: 'Learn micro:bit for agriculture',
+  facultyName: 'Integrated Agriculture',
+  tabSimShort: 'Simulator',
   tabCode: 'Code',
   tabSim: 'Simulator',
   tabWiring: 'Wiring',

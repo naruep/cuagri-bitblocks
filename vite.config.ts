@@ -9,9 +9,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'logo-banner.png', 'logo-mark.png'],
+      includeAssets: ['favicon.png', 'logo-emblem.png'],
       manifest: {
-        name: 'CUAgri BitBlocks',
+        name: 'BitBlocks เกษตรศาสตร์บูรณาการ',
         short_name: 'BitBlocks',
         description: 'Block coding for micro:bit with the ELECFREAKS Smart Science IoT Kit',
         lang: 'th',

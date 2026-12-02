@@ -23,8 +23,14 @@ $mark = Join-Path $root 'branding\logo-mark.png'
 $banner = Join-Path $root 'branding\logo-banner.png'
 $white = [System.Drawing.Color]::White
 
-# banner keeps its aspect ratio (1843x680 -> 960x354)
-Save-Resized $banner (Join-Path $pub 'logo-banner.png') 960 354 $null 1.0
+# emblem = Chulalongkorn crest + CU Agri drop, cropped from the banner WITHOUT the faculty/university text
+$src = [System.Drawing.Bitmap]::FromFile($banner)
+$rect = New-Object System.Drawing.Rectangle 100, 180, 460, 330
+$crop = $src.Clone($rect, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$tmp = Join-Path $env:TEMP 'cuagri-emblem-src.png'
+$crop.Save($tmp, [System.Drawing.Imaging.ImageFormat]::Png)
+$crop.Dispose(); $src.Dispose()
+Save-Resized $tmp (Join-Path $pub 'logo-emblem.png') 320 230 $null 1.0
 Save-Resized $mark (Join-Path $pub 'logo-mark.png') 225 320 $null 1.0
 # PWA icons: white background, logo inside the maskable safe zone (~60%)
 Save-Resized $mark (Join-Path $pub 'icon-512.png') 512 512 $white 0.62

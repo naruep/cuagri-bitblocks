@@ -202,12 +202,28 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
   .topbar .nav { padding: 5px 6px; font-size: 12px; }
   .topbar .seg.lang button { padding: 5px 7px; font-size: 12px; }
   .menu summary { padding: 2px 8px; }
-  .ide { grid-template-rows: minmax(230px, 40%) 1fr; }
   .mb-svg { max-width: 130px; }
   .board-card { padding: 8px; gap: 6px; }
-  .dl-bar { padding: 6px; gap: 6px; }
-  .export-btn { padding: 7px 12px; }
 }
 
-.ide > * { min-width: 0; }
-.left, .left-scroll, .dl-bar { max-width: 100
+/* ======== v3: emblem logo, simulator as a left drawer, export in the top bar ======== */
+.ide { display: flex; }
+.logo-emblem { height: 42px; width: auto; display: block; }
+.logo-banner, .logo-mark { display: none !important; }
+.logo-chip { height: 54px; padding: 4px 8px; }
+.app-name { display: inline-flex; align-items: baseline; gap: 8px; }
+.faculty { font-weight: 400; font-size: 15px; opacity: .9; }
+.topbar .export-btn { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 22px; padding: 7px 16px; font-weight: 700; margin-left: 4px; }
+.topbar .export-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.topbar .export-btn:disabled { background: color-mix(in srgb, var(--accent) 45%, var(--slate)); color: rgba(255, 255, 255, .7); }
+.menu-pop .name-input { width: 100%; margin-bottom: 4px; }
+.drawer-left { left: 0; right: auto; border-left: 0; border-right: 1px solid var(--line); box-shadow: 8px 0 24px rgba(0, 0, 0, .22); width: min(360px, 100%); }
+.drawer-body { flex: 1; min-height: 0; overflow: auto; padding-top: 38px; }
+.drawer-left .drawer-close { left: auto; right: 8px; }
+@media (max-width: 1100px) { .faculty { display: none; } }
+@media (max-width: 520px) { .app-name { display: none; } .logo-emblem { height: 34px; } .logo-chip { height: 42px; padding: 3px 5px; } }
+@media (max-width: 860px) {
+  .topbar { overflow-x: auto; }
+  .topbar .export-btn { padding: 6px 10px; }
+}
+.work { flex: 1; min-width: 0; }

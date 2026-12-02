@@ -31,6 +31,7 @@ export default function App() {
   const [view, setView] = useState<View>('blocks');
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const [gen, setGen] = useState<GenResult>(EMPTY);
   const [reset, setReset] = useState(0);
   const [load, setLoad] = useState<LoadRequest | null>(null);
@@ -63,6 +64,7 @@ export default function App() {
       if (e.key === 'Escape') {
         setExportOpen(false);
         setDrawer(null);
+        setSimOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -137,10 +139,11 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="logo-chip">
-            <img className="logo-banner" src="logo-banner.png" alt="คณะเกษตรศาสตร์บูรณาการ จุฬาลงกรณ์มหาวิทยาลัย / Faculty of Integrated Agriculture, Chulalongkorn University" />
-            <img className="logo-mark" src="logo-mark.png" alt="CU Agri" />
+            <img className="logo-emblem" src="logo-emblem.png" alt="Chulalongkorn University · Faculty of Integrated Agriculture" />
           </span>
-          <span className="app-name">BitBlocks</span>
+          <span className="app-name">
+            BitBlocks <span className="faculty">{t('facultyName')}</span>
+          </span>
         </div>
 
         <div className="seg modes" role="tablist" aria-label="view">
@@ -153,6 +156,9 @@ export default function App() {
         </div>
 
         <div className="top-actions">
+          <button className={`nav ${simOpen ? 'on' : ''}`} onClick={() => setSimOpen((o) => !o)} aria-pressed={simOpen}>
+            ▶ {t('tabSimShort')}
+          </button>
           <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')}>{t('tabLessons')}</button>
           <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => toggleDrawer('wiring')}>{t('tabWiring')}</button>
           {installEv && (
@@ -162,9 +168,13 @@ export default function App() {
             <button className={lang === 'th' ? 'on' : ''} onClick={() => changeLang('th')}>ไทย</button>
             <button className={lang === 'en' ? 'on' : ''} onClick={() => changeLang('en')}>EN</button>
           </div>
+          <button className="export-btn" onClick={() => setExportOpen(true)} disabled={!gen.code}>
+            ⬇ {t('exportBtn')}
+          </button>
           <details className="menu" ref={menuRef}>
             <summary aria-label={t('menu')}>⋯</summary>
             <div className="menu-pop">
+              <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
               <button onClick={() => { window.confirm(t('confirmNew')) && setReset((n) => n + 1); closeMenu(); }}>{t('newProject')}</button>
               <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>{t('importFile')}</button>
               <button onClick={() => { exportProject(); closeMenu(); }}>{t('exportFile')}</button>
@@ -175,19 +185,6 @@ export default function App() {
       </header>
 
       <main className="ide">
-        <aside className="left">
-          <div className="left-scroll">
-            <SimPanel sim={sim} lang={lang} simCode={gen.simCode} used={gen.used} />
-          </div>
-          <div className="dl-bar">
-            <button className="export-btn" onClick={() => setExportOpen(true)} disabled={!gen.code}>
-              ⬇ {t('exportBtn')}
-            </button>
-            <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
-            <button className="icon-btn" onClick={exportProject} title={t('save')} aria-label={t('save')}>💾</button>
-          </div>
-        </aside>
-
         <section className="work">
           <div className={`pane ${view === 'blocks' ? '' : 'hidden'}`}>
             <Editor lang={lang} onCode={setGen} onWorkspace={(w) => (wsRef.current = w)} resetToken={reset} load={load} />
@@ -198,6 +195,14 @@ export default function App() {
               <pre className="code js">{gen.code || t('emptyCode')}</pre>
             </div>
           )}
+
+          {/* simulator drawer stays mounted (so it keeps running) and is only hidden when closed */}
+          <aside className={`drawer drawer-left ${simOpen ? '' : 'hidden'}`} aria-label={t('tabSim')}>
+            <button className="drawer-close" onClick={() => setSimOpen(false)} aria-label={t('close')}>✕</button>
+            <div className="drawer-body">
+              <SimPanel sim={sim} lang={lang} simCode={gen.simCode} used={gen.used} />
+            </div>
+          </aside>
 
           {drawer && (
             <aside className="drawer" aria-label={drawer}>
