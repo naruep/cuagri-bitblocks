@@ -5,6 +5,8 @@ import * as EnMsg from 'blockly/msg/en';
 import { makeT, type Lang } from './i18n';
 import { registerKitBlocks } from './blocks/kit';
 import { makeToolbox } from './blocks/toolbox';
+import { cuagriTheme, installCategoryStyles } from './blocks/categories';
+import { buildSearchIndex, searchBlocks } from './blocks/search';
 import { generateCode, type GenResult } from './blocks/generator';
 import { markDuplicateHandlers } from './blocks/duplicates';
 
@@ -13,6 +15,8 @@ export const STORE = 'cuagri.workspace';
 export interface LoadRequest {
   n: number;
   json: object;
+  /** open the collapsed "Advanced" group (the lesson needs RTC / IoT / text blocks) */
+  advanced?: boolean;
 }
 
 interface Props {
@@ -40,6 +44,10 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
   const [selectMode, setSelectMode] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [query, setQuery] = useState('');
+  const [tbW, setTbW] = useState(150);
+  const indexRef = useRef<ReturnType<typeof buildSearchIndex>>([]);
+  const resultsRef = useRef<unknown[]>([]);
   const modeRef = useRef(false);
   const selRef = useRef<string[]>([]);
   modeRef.current = selectMode;
@@ -49,16 +57,25 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     const t = makeT(lang);
     Blockly.setLocale((lang === 'th' ? ThMsg : EnMsg) as unknown as Record<string, string>);
     registerKitBlocks(t);
+    installCategoryStyles();
 
+    const tbDef = makeToolbox(t);
     const ws = Blockly.inject(host.current!, {
-      toolbox: makeToolbox(t) as Blockly.utils.toolbox.ToolboxDefinition,
+      toolbox: tbDef as Blockly.utils.toolbox.ToolboxDefinition,
       grid: { spacing: 24, length: 3, colour: '#d9ded9', snap: true },
       zoom: { controls: true, wheel: true, startScale: 0.95 },
       trashcan: true,
       sounds: false,
       renderer: 'thrasos',
+      theme: cuagriTheme,
     });
     wsRef.current = ws;
+    if (import.meta.env.DEV) (window as unknown as { __ws?: unknown }).__ws = ws; // handy for debugging in the dev server
+    // toolbox search: a hidden category whose flyout shows the matching blocks
+    indexRef.current = buildSearchIndex(tbDef);
+    ws.registerToolboxCategoryCallback('CUAGRI_SEARCH', () => resultsRef.current as Blockly.utils.toolbox.FlyoutItemInfoArray);
+    setQuery('');
+    setTbW(ws.getToolbox()?.getWidth() ?? 150);
     cb.current.onWorkspace(ws);
 
     try {
@@ -82,7 +99,10 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
       }
     });
 
-    const ro = new ResizeObserver(() => Blockly.svgResize(ws));
+    const ro = new ResizeObserver(() => {
+      Blockly.svgResize(ws);
+      setTbW(ws.getToolbox()?.getWidth() ?? 150);
+    });
     ro.observe(host.current!);
 
     // --- select mode: intercept pointer input on the workspace (not the toolbox / flyout / controls) ---
@@ -180,7 +200,33 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
       /* ignore */
     }
     ws.scrollCenter();
+    if (load.advanced) {
+      // the lesson uses RTC / IoT / text blocks: open the collapsed "Advanced" group
+      const adv = (ws.getToolbox() as Blockly.Toolbox | null)?.getToolboxItems().find((i) => (i as unknown as { getName(): string }).getName() === t('catAdvanced')) as { setExpanded?: (v: boolean) => void } | undefined;
+      adv?.setExpanded?.(true);
+    }
   }, [load]);
+
+  // toolbox search: show the matching blocks in the flyout (like MakeCode's search box)
+  useEffect(() => {
+    const tb = wsRef.current?.getToolbox() as Blockly.Toolbox | null | undefined;
+    if (!tb) return;
+    const item = tb.getToolboxItemById('cuagri-search') as Blockly.ISelectableToolboxItem | null;
+    const row = item as unknown as { show(): void; hide(): void } | null;
+    if (!query.trim()) {
+      if (item && tb.getSelectedItem() === item) tb.clearSelection();
+      row?.hide();
+      return;
+    }
+    const found = searchBlocks(indexRef.current, query);
+    resultsRef.current = found.length ? found : [{ kind: 'label', text: t('searchNone') }];
+    if (item) {
+      row?.show(); // the "Search results" row is only visible while there is a query
+      tb.clearSelection();
+      tb.setSelectedItem(item);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
 
   // outline the picked blocks
   useEffect(() => {
@@ -241,6 +287,17 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
   return (
     <>
       <div ref={host} className={`blockly-host ${selectMode ? 'select-mode' : ''}`} />
+      <div className="tb-search" style={{ width: Math.max(tbW, 120) - 12 }}>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
+          onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+        />
+        <span className="tb-search-ico" aria-hidden>🔍</span>
+      </div>
       <button
         className={`sel-toggle ${selectMode ? 'on' : ''}`}
         onClick={() => (selectMode ? leaveSelectMode() : setSelectMode(true))}

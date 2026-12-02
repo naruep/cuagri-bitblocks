@@ -1,79 +1,93 @@
 import type { T } from '../i18n';
+import { CAT, catCss, type CatId } from './categories';
 
 const n = (v: number) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const s = (v: string) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
 const blk = (type: string, inputs?: Record<string, unknown>) => ({ kind: 'block', type, ...(inputs ? { inputs } : {}) });
 
+export interface BlockDef {
+  kind: 'block';
+  type: string;
+  inputs?: Record<string, unknown>;
+  extraState?: unknown;
+}
+
+const cat = (t: T, id: CatId, nameKey: string, contents: unknown[], extra: Record<string, unknown> = {}) => ({
+  kind: 'category',
+  name: t(nameKey),
+  colour: CAT[id],
+  cssConfig: catCss(id),
+  contents,
+  ...extra,
+});
+
+/**
+ * Same order as MakeCode (Basic, Input, Music, ..., Loops, Logic, Variables, Math) with the kit's own
+ * categories in between, and the less common ones folded into "Advanced".
+ */
 export function makeToolbox(t: T) {
   return {
     kind: 'categoryToolbox',
     contents: [
-      {
-        // same order as MakeCode's "Basic", then the button event and tone that MakeCode keeps in Input / Music
-        kind: 'category', name: t('catMicrobit'), colour: '#1e90ff',
-        contents: [
-          blk('mb_on_start'), blk('mb_forever'),
-          blk('mb_show_number', { X: n(0) }), blk('mb_show_leds'), blk('mb_show_icon'),
-          blk('mb_show_string', { X: s('Hello!') }), blk('mb_clear'),
-          blk('mb_pause', { MS: n(100) }),
-          blk('mb_on_button'),
-          blk('mb_beep', { F: n(262), D: n(200) }),
+      // hidden category that shows the search results (see Editor)
+      { kind: 'category', name: t('searchTitle'), hidden: 'true', toolboxitemid: 'cuagri-search', colour: CAT.advanced, custom: 'CUAGRI_SEARCH', cssConfig: catCss('advanced') },
+      cat(t, 'basic', 'catBasic', [
+        blk('mb_on_start'), blk('mb_forever'),
+        blk('mb_show_number', { X: n(0) }), blk('mb_show_leds'), blk('mb_show_icon'),
+        blk('mb_show_string', { X: s('Hello!') }), blk('mb_clear'),
+        blk('mb_pause', { MS: n(100) }),
+      ]),
+      cat(t, 'input', 'catInput', [blk('mb_on_button')]),
+      cat(t, 'music', 'catMusic', [blk('mb_beep', { F: n(262), D: n(200) })]),
+      cat(t, 'sensors', 'catSensors', ['s_soil', 's_water', 's_light', 's_noise', 's_dust', 's_sonar', 's_pir', 's_bme'].map((x) => blk(x))),
+      cat(t, 'oled', 'catOled', [
+        blk('o_oled_init'), blk('o_oled_clear'),
+        blk('o_oled_string', { X: s('Soil:') }), blk('o_oled_number', { X: n(0) }), blk('o_oled_newline'),
+      ]),
+      cat(t, 'servo', 'catServo', [blk('o_servo', { DEG: n(90) })]),
+      cat(t, 'loops', 'catLoops', [blk('controls_repeat_ext', { TIMES: n(4) }), { kind: 'block', type: 'controls_whileUntil' }]),
+      cat(t, 'logic', 'catLogic', [
+        { kind: 'block', type: 'controls_if' },
+        { kind: 'block', type: 'controls_if', extraState: { hasElse: true } },
+        { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' },
+        { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' },
+      ]),
+      { kind: 'category', name: t('catVariables'), colour: CAT.variables, cssConfig: catCss('variables'), custom: 'VARIABLE' },
+      cat(t, 'math', 'catMath', [
+        blk('math_number'),
+        blk('math_arithmetic', { A: n(1), B: n(1) }),
+        blk('math_modulo', { DIVIDEND: n(10), DIVISOR: n(3) }),
+        blk('math_round', { NUM: n(3.14) }),
+        blk('math_random_int', { FROM: n(0), TO: n(10) }),
+      ]),
+      cat(
+        t, 'advanced', 'catAdvanced',
+        [
+          cat(t, 'time', 'catTime', [blk('t_rtc_set', { H: n(14), M: n(15) }), blk('t_rtc_hour'), blk('t_rtc_minute')]),
+          cat(t, 'iot', 'catIot', [
+            blk('i_wifi', { SSID: s('wifi'), PASS: s('password') }),
+            blk('i_smartiot', { TOKEN: s('token'), TOPIC: s('topic') }),
+            blk('i_upload', { D1: n(0), D2: n(0), D3: n(0), D4: n(0) }),
+            blk('i_connected'),
+          ]),
+          cat(t, 'text', 'catText', [blk('text')]),
         ],
-      },
-      {
-        kind: 'category', name: t('catSensors'), colour: '140',
-        contents: ['s_soil', 's_water', 's_light', 's_noise', 's_dust', 's_sonar', 's_pir', 's_bme'].map((x) => blk(x)),
-      },
-      {
-        kind: 'category', name: t('catOutput'), colour: '20',
-        contents: [
-          blk('o_oled_init'), blk('o_oled_clear'),
-          blk('o_oled_string', { X: s('Soil:') }), blk('o_oled_number', { X: n(0) }), blk('o_oled_newline'),
-          blk('o_servo', { DEG: n(90) }),
-        ],
-      },
-      {
-        kind: 'category', name: t('catTime'), colour: '260',
-        contents: [blk('t_rtc_set', { H: n(14), M: n(15) }), blk('t_rtc_hour'), blk('t_rtc_minute')],
-      },
-      {
-        kind: 'category', name: t('catIot'), colour: '300',
-        contents: [
-          blk('i_wifi', { SSID: s('wifi'), PASS: s('password') }),
-          blk('i_smartiot', { TOKEN: s('token'), TOPIC: s('topic') }),
-          blk('i_upload', { D1: n(0), D2: n(0), D3: n(0), D4: n(0) }),
-          blk('i_connected'),
-        ],
-      },
-      { kind: 'sep' },
-      {
-        kind: 'category', name: t('catLogic'), colour: '#5C81A6',
-        contents: [
-          { kind: 'block', type: 'controls_if' },
-          { kind: 'block', type: 'controls_if', extraState: { hasElse: true } },
-          { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' },
-          { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' },
-        ],
-      },
-      {
-        kind: 'category', name: t('catLoops'), colour: '#5CA65C',
-        contents: [
-          blk('controls_repeat_ext', { TIMES: n(10) }),
-          { kind: 'block', type: 'controls_whileUntil' },
-        ],
-      },
-      {
-        kind: 'category', name: t('catMath'), colour: '#5C68A6',
-        contents: [
-          blk('math_number'),
-          blk('math_arithmetic', { A: n(1), B: n(1) }),
-          blk('math_modulo', { DIVIDEND: n(10), DIVISOR: n(3) }),
-          blk('math_round', { NUM: n(3.14) }),
-          blk('math_random_int', { FROM: n(0), TO: n(10) }),
-        ],
-      },
-      { kind: 'category', name: t('catText'), colour: '#5CA68D', contents: [blk('text')] },
-      { kind: 'category', name: t('catVariables'), colour: '#A65C81', custom: 'VARIABLE' },
+        { expanded: 'false' },
+      ),
     ],
   };
+}
+
+/** every block definition in the toolbox (with its default inputs), first occurrence per type */
+export function flattenBlocks(toolbox: { contents: unknown[] }): Map<string, BlockDef> {
+  const out = new Map<string, BlockDef>();
+  const walk = (items: unknown[]) => {
+    for (const it of items as Record<string, unknown>[]) {
+      if (it.kind === 'block' && typeof it.type === 'string') {
+        if (!out.has(it.type)) out.set(it.type, it as unknown as BlockDef);
+      } else if (Array.isArray(it.contents)) walk(it.contents);
+    }
+  };
+  walk(toolbox.contents);
+  return out;
 }

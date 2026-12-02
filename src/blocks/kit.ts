@@ -2,6 +2,7 @@ import * as Blockly from 'blockly';
 import type { T } from '../i18n';
 import './ledField';
 import { ICONS, patternUri, ledsToTs } from './icons';
+import { CAT } from './categories';
 
 /**
  * Single source of truth for the kit blocks: Blockly definition + MakeCode TypeScript output.
@@ -36,7 +37,7 @@ const num = (g: Gen, b: Blockly.Block, name: string, dflt = '0') =>
 const pin = (b: Blockly.Block, field = 'PIN') => b.getFieldValue(field) as string;
 const dedent = (s: string) => s.replace(/^ {4}/gm, '');
 
-const C = { mb: '#1e90ff', sensor: 140, out: 20, time: 260, iot: 300 };
+const C = { mb: CAT.basic, input: CAT.input, music: CAT.music, sensor: CAT.sensors, out: CAT.oled, servo: CAT.servo, time: CAT.time, iot: CAT.iot };
 
 export const KIT_BLOCKS: KitBlock[] = [
   // ---------- micro:bit ----------
@@ -46,7 +47,7 @@ export const KIT_BLOCKS: KitBlock[] = [
     ts: (g, b) => `basic.forever(function () {\n${g.statementToCode(b, 'DO')}})\n`,
   },
   {
-    type: 'mb_on_button', kind: 'hat', colour: C.mb,
+    type: 'mb_on_button', kind: 'hat', colour: C.input,
     args: [{ type: 'field_dropdown', name: 'BTN', options: [['A', 'A'], ['B', 'B'], ['A+B', 'AB']] }],
     ts: (g, b) => `input.onButtonPressed(Button.${b.getFieldValue('BTN')}, function () {\n${g.statementToCode(b, 'DO')}})\n`,
   },
@@ -82,7 +83,7 @@ export const KIT_BLOCKS: KitBlock[] = [
     ts: (_g, b) => `basic.showIcon(IconNames.${b.getFieldValue('ICON')})\n`,
   },
   {
-    type: 'mb_beep', kind: 'stmt', colour: C.mb,
+    type: 'mb_beep', kind: 'stmt', colour: C.music,
     args: [
       { type: 'input_value', name: 'F', check: 'Number' },
       { type: 'input_value', name: 'D', check: 'Number' },
@@ -151,7 +152,7 @@ export const KIT_BLOCKS: KitBlock[] = [
   },
   { type: 'o_oled_newline', kind: 'stmt', colour: C.out, ts: () => 'OLED.newLine()\n' },
   {
-    type: 'o_servo', kind: 'stmt', colour: C.out,
+    type: 'o_servo', kind: 'stmt', colour: C.servo,
     args: [
       { type: 'field_dropdown', name: 'PIN', options: pinOpts(ANALOG_PINS) },
       { type: 'input_value', name: 'DEG', check: 'Number' },

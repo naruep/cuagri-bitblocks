@@ -42,6 +42,16 @@ export default function App() {
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const codeMenuRef = useRef<HTMLDetailsElement>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [theme, setTheme] = useState<'auto' | 'light' | 'dark'>(() => {
+    try {
+      const v = localStorage.getItem('cuagri.theme');
+      return v === 'light' || v === 'dark' ? v : 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
   const sim = useMemo(() => new Sim(), []);
   useSyncExternalStore(sim.subscribe, sim.getVersion);
   const running = sim.state.running;
@@ -69,6 +79,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setExportOpen(false);
+        setHelpOpen(false);
         setDrawer(null);
         setSimOpen(false);
       }
@@ -138,6 +149,28 @@ export default function App() {
   }, [gen.pins]);
 
   const closeMenu = () => menuRef.current?.removeAttribute('open');
+
+  useEffect(() => {
+    if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+  const changeTheme = (m: 'auto' | 'light' | 'dark') => {
+    setTheme(m);
+    try {
+      localStorage.setItem('cuagri.theme', m);
+    } catch {
+      /* ignore */
+    }
+  };
+  const resetProgress = () => {
+    try {
+      localStorage.removeItem('cuagri.done');
+      localStorage.removeItem('cuagri.lesson');
+    } catch {
+      /* ignore */
+    }
+    setDrawer(null); // the lessons panel re-reads its progress the next time it opens
+  };
   // On narrow screens two docks would squeeze the blocks away, so only one dock is open at a time.
   const isNarrow = () => window.matchMedia('(max-width: 1100px)').matches;
   const toggleDrawer = (d: Exclude<Drawer, null>) => {
@@ -176,6 +209,14 @@ export default function App() {
           <button role="tab" aria-selected={view === 'js'} className={view === 'js' ? 'on' : ''} onClick={() => setView('js')}>
             {'{ }'}<span className="lbl"> {t('tabJs')}</span>
           </button>
+          {/* language dropdown like MakeCode's "JavaScript ▾": Python arrives in a later release */}
+          <details className="menu codemenu" ref={codeMenuRef}>
+            <summary aria-label={t('codeLanguage')}>▾</summary>
+            <div className="menu-pop">
+              <button onClick={() => { setView('js'); codeMenuRef.current?.removeAttribute('open'); }}>{'{ }'} JavaScript</button>
+              <button disabled title={t('pythonSoon')}>🐍 Python <span className="muted small">· {t('pythonSoon')}</span></button>
+            </div>
+          </details>
         </div>
 
         <div className="top-actions">
@@ -191,13 +232,25 @@ export default function App() {
             <button className={lang === 'th' ? 'on' : ''} onClick={() => changeLang('th')}>ไทย</button>
             <button className={lang === 'en' ? 'on' : ''} onClick={() => changeLang('en')}>EN</button>
           </div>
+          <button className="icon-nav" onClick={() => setHelpOpen(true)} title={t('helpBtn')} aria-label={t('helpBtn')}>?</button>
           <details className="menu" ref={menuRef}>
-            <summary aria-label={t('menu')}>⋯</summary>
-            <div className="menu-pop">
-              <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
-              <button onClick={() => { window.confirm(t('confirmNew')) && setReset((n) => n + 1); closeMenu(); }}>{t('newProject')}</button>
-              <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>{t('importFile')}</button>
-              <button onClick={() => { exportProject(); closeMenu(); }}>{t('exportFile')}</button>
+            <summary className="icon-nav" title={t('settingsBtn')} aria-label={t('settingsBtn')}>⚙</summary>
+            <div className="menu-pop settings-pop">
+              <div className="set-title">{t('theme')}</div>
+              <div className="seg theme-seg" role="group" aria-label={t('theme')}>
+                {(['auto', 'light', 'dark'] as const).map((m) => (
+                  <button key={m} className={theme === m ? 'on' : ''} onClick={() => changeTheme(m)}>
+                    {t(m === 'auto' ? 'themeAuto' : m === 'light' ? 'themeLight' : 'themeDark')}
+                  </button>
+                ))}
+              </div>
+              <hr />
+              <button className="only-small" onClick={() => { setHelpOpen(true); closeMenu(); }}>❓ {t('helpBtn')}</button>
+              <button onClick={() => { window.confirm(t('confirmNew')) && setReset((n) => n + 1); closeMenu(); }}>🆕 {t('newProject')}</button>
+              <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>📂 {t('importFile')}</button>
+              <button onClick={() => { exportProject(); closeMenu(); }}>💾 {t('exportFile')}</button>
+              <hr />
+              <button onClick={() => { if (window.confirm(t('confirmResetProgress'))) resetProgress(); closeMenu(); }}>♻ {t('resetProgress')}</button>
             </div>
           </details>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void importProject(e.target.files?.[0])} />
@@ -243,7 +296,7 @@ export default function App() {
                 <LessonsPanel
                   lang={lang}
                   simCode={gen.simCode}
-                  onLoad={(json) => { setLoad({ n: Date.now(), json }); setView('blocks'); }}
+                  onLoad={(json, advanced) => { setLoad({ n: Date.now(), json, advanced }); setView('blocks'); }}
                   onWiring={(id) => { setWiringFocus(id); setDrawer('wiring'); }}
                   onTest={testLesson}
                 />
@@ -268,6 +321,36 @@ export default function App() {
           ⬇ {t('exportBtn')}
         </button>
       </footer>
+
+      {helpOpen && (
+        <div className="modal-back" onClick={() => setHelpOpen(false)}>
+          <div className="modal help-modal" role="dialog" aria-modal="true" aria-label={t('helpBtn')} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <strong>{t('helpTitle')}</strong>
+              <button className="icon-btn" onClick={() => setHelpOpen(false)} aria-label={t('close')}>✕</button>
+            </div>
+            <h4>{t('helpStartTitle')}</h4>
+            <ol className="steps">
+              <li>{t('helpStep1')}</li>
+              <li>{t('helpStep2')}</li>
+              <li>{t('helpStep3')}</li>
+              <li>{t('helpStep4')}</li>
+            </ol>
+            <h4>{t('helpTipsTitle')}</h4>
+            <ul className="steps">
+              <li>{t('helpTip1')}</li>
+              <li>{t('helpTip2')}</li>
+              <li>{t('helpTip3')}</li>
+            </ul>
+            <h4>{t('helpLinksTitle')}</h4>
+            <div className="row">
+              <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer">MakeCode</a>
+              <a className="btn" href="https://wiki.elecfreaks.com/en/microbit/wisdom-life/microbit-smart-science-iot-kit/" target="_blank" rel="noreferrer">ELECFREAKS wiki</a>
+              <a className="btn" href="https://www.smartiot.space/" target="_blank" rel="noreferrer">SmartIoT</a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {exportOpen && (
         <div className="modal-back" onClick={() => setExportOpen(false)}>

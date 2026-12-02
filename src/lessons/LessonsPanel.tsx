@@ -48,12 +48,14 @@ const loadState = (): { id: string; step: number } => {
   return { id: LESSONS[0].id, step: 0 };
 };
 
+/** the solution uses RTC / IoT / text blocks, which live in the collapsed "Advanced" group */
+const needsAdvanced = (l: Lesson) => /"type":"(i_|t_rtc|text")/.test(JSON.stringify(l.solution));
 const stripNumber = (s: string) => s.replace(/^\d+\.\s*/, '');
 
 interface Props {
   lang: Lang;
   simCode: string;
-  onLoad: (json: object) => void;
+  onLoad: (json: object, advanced?: boolean) => void;
   onWiring: (id: ModuleId | undefined) => void;
   /** open the simulator and run the current program */
   onTest: () => void;
@@ -124,7 +126,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
           <>
             <p>{t.s2}</p>
             <div className="row">
-              <button className="primary" onClick={() => { if (window.confirm(t.confirmLoad)) { onLoad(lesson.starter); setRes(null); setStep(2); } }}>
+              <button className="primary" onClick={() => { if (window.confirm(t.confirmLoad)) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); } }}>
                 🧩 {t.s2btn}
               </button>
               <NextBtn to={2} />
@@ -221,7 +223,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
         {showHint && (
           <div className="hint-box">
             <p><strong>{t.hintLabel}:</strong> {lesson.hint[lang]}</p>
-            <button className="linkbtn" onClick={() => { if (window.confirm(t.confirmSol)) { onLoad(lesson.solution); setRes(null); setStep(2); } }}>{t.solution}</button>
+            <button className="linkbtn" onClick={() => { if (window.confirm(t.confirmSol)) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }}>{t.solution}</button>
           </div>
         )}
       </div>
