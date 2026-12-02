@@ -385,3 +385,8 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .blockly-host.select-mode .blocklyWorkspace, .blockly-host.select-mode .blocklyMainBackground, .blockly-host.select-mode .blocklyBlockCanvas { cursor: crosshair !important; }
 .blockly-host.select-mode .blocklyDraggable { cursor: pointer !important; }
 .cuagri-sel { stroke: #ffd54f !important; stroke-width: 4px !important; filter: drop-shadow(0 0 5px #ffd54f); }
+
+/* simulator is greyed out until there is a program to run */
+.board-card.is-empty .mb-svg { filter: grayscale(1); opacity: .5; }
+.board-card.is-empty .btn-g { pointer-events: none; cursor: default; }
+.board-card.is-empty .sim-controls .round.go { background: var(--line); border-color: var(--line); color: var(--muted); }

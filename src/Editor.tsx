@@ -93,7 +93,9 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     const ownRect = (b: Blockly.BlockSvg) => b.pathObject.svgPath.getBoundingClientRect();
     const pickable = () => ws.getAllBlocks(false).filter((b) => !b.isShadow() && b.isDeletable());
     const onDown = (e: PointerEvent) => {
-      if (!modeRef.current || e.button !== 0) return;
+      // select mode (button) or a held Shift / Ctrl / Cmd key turns a drag on the workspace into a selection box
+      const modifier = e.shiftKey || e.ctrlKey || e.metaKey;
+      if ((!modeRef.current && !modifier) || e.button !== 0) return;
       const target = e.target as Element;
       if (target.closest(SKIP)) return;
       e.stopPropagation();
@@ -111,6 +113,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', up);
         setMarquee(null);
+        setSelectMode(true); // shows the Delete / Cancel bar even when the drag started with a modifier key
         if (moved) {
           const l = Math.min(sx, ev.clientX);
           const r = Math.max(sx, ev.clientX);

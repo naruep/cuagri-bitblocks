@@ -103,7 +103,7 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
 
   return (
     <div className="simcol">
-      <div className="board-card">
+      <div className={`board-card ${!simCode && !s.running ? "is-empty" : ""}`} aria-disabled={!simCode && !s.running}>
         <svg viewBox="0 0 220 170" className="mb-svg" role="img" aria-label="micro:bit">
           <rect x="4" y="4" width="212" height="162" rx="14" className="mb-body" />
           {s.leds.map((row, y) =>
