@@ -26,12 +26,12 @@ const FLOW_IPAD: Step[] = [
 
 const STEPS_PC: L[] = [
   { th: 'กด ดาวน์โหลดโปรเจกต์ ด้านล่าง', en: 'Press Download project below.' },
-  { th: 'เปิด MakeCode → นำเข้า (Import) → เลือกไฟล์ที่ได้ (ต้องมีอินเทอร์เน็ต)', en: 'Open MakeCode → Import → pick the file (internet needed).' },
+  { th: 'เปิด MakeCode → นำเข้า (Import) → เลือกไฟล์ที่ได้ (extension ติดตั้งให้เอง ต้องมีอินเทอร์เน็ต)', en: 'Open MakeCode → Import → pick the file (the extension installs itself; internet needed).' },
   { th: 'ต่อสาย USB แล้วกด Download ใน MakeCode', en: 'Plug in the USB cable and press Download in MakeCode.' },
 ];
 const STEPS_IPAD: L[] = [
   { th: 'กด ดาวน์โหลดโปรเจกต์ ด้านล่าง', en: 'Press Download project below.' },
-  { th: 'เปิด MakeCode ใน Chrome → นำเข้า → Download → Open', en: 'In Chrome open MakeCode → Import → Download → Open.' },
+  { th: 'เปิด MakeCode ใน Chrome → นำเข้า (extension ติดตั้งให้เอง) → Download → Open', en: 'In Chrome open MakeCode → Import (extension installs itself) → Download → Open.' },
   { th: 'ในแอป micro:bit กด Download', en: 'In the micro:bit app press Download.' },
   { th: 'บนบอร์ดกดรีเซ็ต 3 ครั้ง (ขึ้นโลโก้ Bluetooth) แล้วจับคู่', en: 'On the board press reset 3 times (Bluetooth logo), then pair.' },
 ];

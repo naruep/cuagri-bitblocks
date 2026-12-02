@@ -560,3 +560,4 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .ipad-guide .more summary { cursor: pointer; font-weight: 600; }
 .ipad-guide .more ul { margin: 8px 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
 .ipad-guide .hint { margin: 0; text-align: center; }
+.lesson-step .prep, .s4-body .prep { background: color-mix(in srgb, var(--terq) 10%, transparent); border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; font-size: 14px; line-height: 1.5; }

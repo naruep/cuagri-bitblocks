@@ -8,8 +8,9 @@ import { moduleById, type ModuleId } from '../wiring/modules';
 const T = {
   th: {
     goal: 'เป้าหมาย', parts: 'ใช้อุปกรณ์',
-    steps: ['ต่อสาย', 'เขียนบล็อก', 'ทดสอบ', 'ตรวจงาน'],
-    s1: 'ดูว่าต้องต่อเซนเซอร์ตัวไหนเข้ากับพอร์ตใดของ IoT:bit', s1btn: 'ดูวิธีต่อสาย', s1none: 'บทนี้ไม่ต้องต่อสายเพิ่ม',
+    steps: ['ต่อเซนเซอร์', 'เขียนบล็อก', 'ทดสอบ', 'ตรวจงาน'],
+    s1: 'ดูว่าต้องต่อเซนเซอร์ตัวไหนเข้ากับพอร์ตใดของ IoT:bit', s1btn: 'ดูวิธีต่อเซนเซอร์', s1none: 'บทนี้ยังไม่ใช้เซนเซอร์ ข้ามไปขั้นต่อไปได้เลย',
+    prep: 'เตรียมบอร์ดก่อน: ใส่ micro:bit ลงใน IoT:bit แล้วต่อสาย USB เข้าคอมพิวเตอร์',
     s2: 'เริ่มจากบล็อกตั้งต้น แล้วต่อบล็อกให้ตรงกับเป้าหมาย', s2btn: 'เริ่มบทเรียน (โหลดบล็อกตั้งต้น)',
     s3: 'รันในตัวจำลอง ลองปรับค่าเซนเซอร์หรือเลือกสถานการณ์ดูว่าโปรแกรมตอบสนองถูกไหม', s3btn: 'ทดสอบในตัวจำลอง',
     s4: 'ระบบจะลองโปรแกรมของคุณกับสถานการณ์เหล่านี้', s4btn: 'ตรวจงาน', s4empty: 'ยังไม่มีบล็อกให้ตรวจ',
@@ -19,8 +20,9 @@ const T = {
   },
   en: {
     goal: 'Goal', parts: 'Parts',
-    steps: ['Wire', 'Build', 'Test', 'Check'],
-    s1: 'See which sensor goes into which port of the IoT:bit', s1btn: 'Wiring guide', s1none: 'No extra wiring in this lesson',
+    steps: ['Sensors', 'Build', 'Test', 'Check'],
+    s1: 'See which sensor goes into which port of the IoT:bit', s1btn: 'Sensor wiring guide', s1none: 'No sensors in this lesson yet. Skip to the next step.',
+    prep: 'Prepare the board first: seat the micro:bit in the IoT:bit and plug the USB cable into your computer.',
     s2: 'Start from the starter blocks, then build until it matches the goal', s2btn: 'Start lesson (load starter blocks)',
     s3: 'Run it in the simulator; change sensor values or pick a scenario and watch the response', s3btn: 'Test in simulator',
     s4: 'The app tries your program against these situations', s4btn: 'Check my work', s4empty: 'No blocks to check yet',
@@ -115,6 +117,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
       case 0:
         return (
           <>
+            {lesson.id === 'hello' && <p className="prep">🔌 {t.prep}</p>}
             <p>{lesson.parts.length ? t.s1 : t.s1none}</p>
             <div className="row">
               {lesson.parts.length > 0 && (
