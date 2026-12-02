@@ -35,7 +35,13 @@ checks and every starter must not).
 | `docs/` | plan, deployment guide, teacher guide |
 
 ## MakeCode export
-Generated code targets the community package used by the kit,
-`github:tinkertanker/pxt-iot-environment-kit` (dependencies: SSD1306 OLED, DS1307 RTC, ESP8266 IoT).
-Function names were checked against that package's source on 2026-12-02. If a newer version renames
-something, edit the `ts` templates in `src/blocks/kit.ts`.
+The **Export** button downloads a MakeCode project file (`.mkcd`: plain JSON containing `main.ts` and a `pxt.json`
+that depends on `github:tinkertanker/pxt-iot-environment-kit#v5.6.6`). In MakeCode: Import -> Import File (or drag
+the file onto the page); the extension (and its OLED / RTC / ESP8266 dependencies) is added automatically, then
+press Download to get the `.hex`.
+
+Verified against makecode.microbit.org: the file imports as a JavaScript project with no errors. Format source:
+microsoft/pxt `webapp/src/app.tsx` (a file whose first byte is `{` is read as plain JSON, no LZMA needed;
+shape `{ meta: { cloudId, editor, name }, source: "<JSON string of the project files>" }`).
+The code can also be copied for a manual paste. Function names follow that package's source; if a newer version
+renames something, edit the `ts` templates in `src/blocks/kit.ts` and bump `EXTENSION_DEP` in `src/export/mkcd.ts`.

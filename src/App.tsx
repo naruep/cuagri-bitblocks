@@ -10,6 +10,7 @@ import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
 import type { ModuleId } from './wiring/modules';
 import { Icon } from './icons';
+import { buildMkcd } from './export/mkcd';
 
 type View = 'blocks' | 'js';
 type Drawer = 'lessons' | 'wiring' | null;
@@ -135,6 +136,9 @@ export default function App() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  /** one importable MakeCode project (main.ts + pxt.json with the extension dependency) */
+  const downloadProject = () => saveBlob(buildMkcd(name.trim() || 'BitBlocks', gen.code), `${fileBase}.mkcd`, 'application/octet-stream');
 
   const exportProject = () => {
     if (wsRef.current) saveBlob(JSON.stringify(Blockly.serialization.workspaces.save(wsRef.current)), `${fileBase}.json`, 'application/json');
@@ -344,6 +348,7 @@ export default function App() {
           <details className="menu export-more" ref={exportMenuRef}>
             <summary aria-label={t('moreExport')} title={t('moreExport')}><Icon name="dots" /></summary>
             <div className="menu-pop up">
+              <button disabled={!gen.code} onClick={() => { downloadProject(); exportMenuRef.current?.removeAttribute('open'); }}>📦 {t('exportProject')}</button>
               <button disabled={!gen.code} onClick={() => { void copy(); exportMenuRef.current?.removeAttribute('open'); }}>📋 {copied ? t('copied') : t('copy')}</button>
               <button disabled={!gen.code} onClick={() => { saveBlob(gen.code, `${fileBase}.ts`, 'text/plain'); exportMenuRef.current?.removeAttribute('open'); }}>📄 {t('download')}</button>
               <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer" onClick={() => exportMenuRef.current?.removeAttribute('open')}>🔗 {t('openMakeCode')}</a>
@@ -426,12 +431,20 @@ export default function App() {
               <li>{t('exportHelp4')}</li>
             </ol>
             <input className="name-input" value={name} onChange={(e) => changeName(e.target.value)} placeholder={t('projectName')} aria-label={t('projectName')} maxLength={40} />
-            <pre className="code">{gen.code || t('emptyCode')}</pre>
             <div className="row">
-              <button className="primary" onClick={copy} disabled={!gen.code}>{copied ? t('copied') : t('copy')}</button>
-              <button onClick={() => saveBlob(gen.code, `${fileBase}.ts`, 'text/plain')} disabled={!gen.code}>{t('download')}</button>
+              <button className="primary big" onClick={downloadProject} disabled={!gen.code}>
+                <Icon name="download" size={18} /> {t('exportProject')}
+              </button>
               <a className="btn" href="https://makecode.microbit.org/" target="_blank" rel="noreferrer">{t('openMakeCode')}</a>
             </div>
+            <details className="manual">
+              <summary>{t('exportManual')}</summary>
+              <pre className="code">{gen.code || t('emptyCode')}</pre>
+              <div className="row">
+                <button onClick={copy} disabled={!gen.code}>{copied ? t('copied') : t('copy')}</button>
+                <button onClick={() => saveBlob(gen.code, `${fileBase}.ts`, 'text/plain')} disabled={!gen.code}>{t('download')}</button>
+              </div>
+            </details>
           </div>
         </div>
       )}

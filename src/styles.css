@@ -500,3 +500,9 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 /* MakeCode-like block drawer: dark grey panel with a shadow, white category title */
 .blocklyFlyout { filter: drop-shadow(4px 0 10px rgba(0, 0, 0, .35)); }
 .blocklyFlyoutLabel .blocklyFlyoutLabelText, .blocklyFlyoutLabelText { fill: #fff !important; font-size: 20px !important; font-weight: 700 !important; }
+
+/* export dialog: one big download button, manual copy kept behind a disclosure */
+.primary.big { padding: 12px 18px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+.manual { font-size: 13px; }
+.manual summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+.manual .code { margin: 6px 0; }
