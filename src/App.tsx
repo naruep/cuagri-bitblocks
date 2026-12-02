@@ -1,3 +1,4 @@
+import { askConfirm } from './dialog';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as Blockly from 'blockly';
 import Editor, { type LoadRequest } from './Editor';
@@ -281,11 +282,11 @@ export default function App() {
               </div>
               <hr />
               <button className="only-small" onClick={() => { setHelpOpen(true); closeMenu(); }}>❓ {t('helpBtn')}</button>
-              <button onClick={() => { window.confirm(t('confirmNew')) && setReset((n) => n + 1); closeMenu(); }}>🆕 {t('newProject')}</button>
+              <button onClick={() => { void askConfirm('new', t('confirmNew')).then((ok) => ok && setReset((n) => n + 1)); closeMenu(); }}>🆕 {t('newProject')}</button>
               <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>📂 {t('importFile')}</button>
               <button onClick={() => { exportProject(); closeMenu(); }}>💾 {t('exportFile')}</button>
               <hr />
-              <button onClick={() => { if (window.confirm(t('confirmResetProgress'))) resetProgress(); closeMenu(); }}>♻ {t('resetProgress')}</button>
+              <button onClick={() => { void askConfirm('reset', t('confirmResetProgress')).then((ok) => ok && resetProgress()); closeMenu(); }}>♻ {t('resetProgress')}</button>
             </div>
           </details>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void importProject(e.target.files?.[0])} />

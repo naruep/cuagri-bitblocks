@@ -1,3 +1,4 @@
+import { askConfirm } from './dialog';
 import { useEffect, useRef, useState } from 'react';
 import * as Blockly from 'blockly';
 import * as ThMsg from 'blockly/msg/th';
@@ -257,11 +258,11 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
     if (ws) setSel(ws.getAllBlocks(false).filter((b) => !b.isShadow() && b.isDeletable()).map((b) => b.id));
   };
 
-  const deleteSelected = () => {
+  const deleteSelected = async () => {
     const ws = wsRef.current;
     const ids = selRef.current;
     if (!ws || ids.length === 0) return;
-    if (ids.length >= 5 && !window.confirm(t('confirmDelSel').replace('%n', String(ids.length)))) return;
+    if (ids.length >= 5 && !(await askConfirm('delete', t('confirmDelSel').replace('%n', String(ids.length))))) return;
     // one undo group: Ctrl+Z brings every deleted block back at once
     Blockly.Events.setGroup(true);
     try {
@@ -283,7 +284,7 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
         leaveSelectMode();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && modeRef.current && selRef.current.length) {
         e.preventDefault();
-        deleteSelected();
+        void deleteSelected();
       }
     };
     window.addEventListener('keydown', onKey);

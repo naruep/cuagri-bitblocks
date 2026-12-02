@@ -524,3 +524,22 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 :lang(th) .topbar .nav, :lang(th) .topbar .lang button, :lang(th) .modes > button:first-of-type, :lang(th) .s4-body button { padding-top: 7px; padding-bottom: 5px; }
 :lang(th) .s4-head { padding-top: 11px; padding-bottom: 9px; }
 :lang(th) .lnum { padding-top: 2px; }
+
+/* ---- confirm popup ---- */
+.cd-back { z-index: 2000; animation: cd-fade .15s ease-out; }
+.cd-box { background: var(--panel); color: var(--ink); width: min(400px, 100%); border-radius: 18px; padding: 26px 24px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: cd-pop .18s ease-out; }
+.cd-icon { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: color-mix(in srgb, #f59e0b 18%, transparent); }
+.cd-box.tone-danger .cd-icon { background: color-mix(in srgb, #ef4444 16%, transparent); }
+.cd-box h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.4; }
+.cd-box p { margin: 0; font-size: 15px; line-height: 1.6; }
+.cd-box .cd-hint { margin-top: 6px; font-size: 13px; opacity: .65; }
+.cd-actions { display: flex; gap: 10px; margin-top: 22px; }
+.cd-actions button { flex: 1; min-height: 46px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; border: 2px solid transparent; }
+.cd-cancel { background: transparent; color: var(--ink); border-color: color-mix(in srgb, var(--ink) 25%, transparent) !important; }
+.cd-cancel:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.cd-ok { background: #4c4fd6; color: #fff; }
+.cd-box.tone-danger .cd-ok { background: #dc2626; }
+.cd-ok:hover { filter: brightness(1.1); }
+.cd-actions button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+@keyframes cd-pop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cd-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -1,3 +1,4 @@
+import { askConfirm } from '../dialog';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
 import { LESSONS, type Lesson } from './lessons';
@@ -128,7 +129,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
           <>
             <p>{t.s2}</p>
             <div className="row">
-              <button className="primary" onClick={() => { if (window.confirm(t.confirmLoad)) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); } }}>
+              <button className="primary" onClick={() => { void askConfirm('replace', t.confirmLoad).then((ok) => { if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>
                 🧩 {t.s2btn}
               </button>
               {nextBtn(2)}
@@ -225,7 +226,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
         {showHint && (
           <div className="hint-box">
             <p><strong>{t.hintLabel}:</strong> {lesson.hint[lang]}</p>
-            <button className="linkbtn" onClick={() => { if (window.confirm(t.confirmSol)) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }}>{t.solution}</button>
+            <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>{t.solution}</button>
           </div>
         )}
       </div>
