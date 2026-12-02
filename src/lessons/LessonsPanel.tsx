@@ -101,9 +101,11 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
       }
     }
   };
-
   const passed = !!res && res.results.every(Boolean) && !res.error;
-  const NextBtn = ({ to }: { to: number }) => (
+
+  // a plain function returning JSX (not a nested component): a nested component is a new type on every render,
+  // so React would replace the button each time and swallow clicks while the simulator keeps re-rendering the app
+  const nextBtn = (to: number) => (
     <button className="ghost" onClick={() => setStep(to)}>{t.next} ›</button>
   );
 
@@ -117,7 +119,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
               {lesson.parts.length > 0 && (
                 <button className="primary" onClick={() => onWiring(lesson.parts[0])}>🔌 {t.s1btn}</button>
               )}
-              <NextBtn to={1} />
+              {nextBtn(1)}
             </div>
           </>
         );
@@ -129,7 +131,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
               <button className="primary" onClick={() => { if (window.confirm(t.confirmLoad)) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); } }}>
                 🧩 {t.s2btn}
               </button>
-              <NextBtn to={2} />
+              {nextBtn(2)}
             </div>
           </>
         );
@@ -139,7 +141,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
             <p>{t.s3}</p>
             <div className="row">
               <button className="primary" onClick={() => { onTest(); }} disabled={!simCode}>▶ {t.s3btn}</button>
-              <NextBtn to={3} />
+              {nextBtn(3)}
             </div>
           </>
         );

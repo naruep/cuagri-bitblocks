@@ -53,8 +53,8 @@ export default function App() {
     }
   });
   const sim = useMemo(() => new Sim(), []);
-  useSyncExternalStore(sim.subscribe, sim.getVersion);
-  const running = sim.state.running;
+  // only re-render the app when the simulation starts or stops, not on every simulator tick
+  const running = useSyncExternalStore(sim.subscribe, () => sim.state.running);
   const runSim = () => {
     void sim.start(gen.simCode);
     sim.startDriver();
