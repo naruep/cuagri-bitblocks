@@ -1,5 +1,6 @@
 import * as Blockly from 'blockly';
 import { installCommon, installScrub, generateProgram } from '../blocks/common';
+import { iconBits } from '../blocks/icons';
 
 /** Blockly workspace -> async JS run by the simulator (`rt` is the Sim instance). */
 export const simGen = new Blockly.Generator('SimJS');
@@ -22,6 +23,8 @@ const MAP: Record<string, Fn> = {
   mb_show_number: (g, b) => `await rt.show(String(Math.round(${v(g, b, 'X', '0')} * 100) / 100))\n`,
   mb_show_string: (g, b) => `await rt.show(String(${v(g, b, 'X', '""')}))\n`,
   mb_clear: () => 'rt.clearLeds()\n',
+  mb_show_leds: (_g, b) => `rt.showLeds("${b.getFieldValue('LEDS')}")\n`,
+  mb_show_icon: (_g, b) => `rt.showLeds("${iconBits(String(b.getFieldValue('ICON')))}")\n`,
   mb_beep: (g, b) => `await rt.beep(${v(g, b, 'F', '262')}, ${v(g, b, 'D', '200')})\n`,
 
   s_soil: read('soil'),

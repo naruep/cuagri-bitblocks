@@ -317,6 +317,11 @@ export class Sim {
     this.state.leds = emptyLeds();
     this.notify();
   }
+  showLeds(bits: string) {
+    this.state.leds = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => bits[y * 5 + x] === '1'));
+    this.state.text = '';
+    this.notify();
+  }
   clearLeds() {
     this.state.leds = emptyLeds();
     this.state.text = '';

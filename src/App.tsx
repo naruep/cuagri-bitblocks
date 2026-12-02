@@ -138,7 +138,18 @@ export default function App() {
   }, [gen.pins]);
 
   const closeMenu = () => menuRef.current?.removeAttribute('open');
-  const toggleDrawer = (d: Exclude<Drawer, null>) => setDrawer((cur) => (cur === d ? null : d));
+  // On narrow screens two docks would squeeze the blocks away, so only one dock is open at a time.
+  const isNarrow = () => window.matchMedia('(max-width: 1100px)').matches;
+  const toggleDrawer = (d: Exclude<Drawer, null>) => {
+    const next = drawer === d ? null : d;
+    setDrawer(next);
+    if (next && isNarrow()) setSimOpen(false);
+  };
+  const toggleSim = () => {
+    const next = !simOpen;
+    setSimOpen(next);
+    if (next && isNarrow()) setDrawer(null);
+  };
 
   return (
     <div className="app">
@@ -162,7 +173,7 @@ export default function App() {
         </div>
 
         <div className="top-actions">
-          <button className={`nav ${simOpen ? 'on' : ''}`} onClick={() => setSimOpen((o) => !o)} aria-pressed={simOpen}>
+          <button className={`nav ${simOpen ? 'on' : ''}`} onClick={toggleSim} aria-pressed={simOpen}>
             ▶<span className="lbl"> {t('tabSimShort')}</span>
           </button>
           <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')}>{t('tabLessons')}</button>

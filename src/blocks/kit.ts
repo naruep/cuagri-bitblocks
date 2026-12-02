@@ -1,5 +1,7 @@
 import * as Blockly from 'blockly';
 import type { T } from '../i18n';
+import './ledField';
+import { ICONS, patternUri, ledsToTs } from './icons';
 
 /**
  * Single source of truth for the kit blocks: Blockly definition + MakeCode TypeScript output.
@@ -18,7 +20,9 @@ type Out = string | [string, number];
 export interface KitBlock {
   type: string;
   kind: 'hat' | 'stmt' | 'value';
-  colour: number;
+  colour: number | string;
+  /** a second row of fields (e.g. the LED grid under the label) */
+  after?: Record<string, unknown>[];
   output?: 'Number' | 'Boolean' | 'String';
   args?: Record<string, unknown>[];
   provisional?: boolean;
@@ -32,7 +36,7 @@ const num = (g: Gen, b: Blockly.Block, name: string, dflt = '0') =>
 const pin = (b: Blockly.Block, field = 'PIN') => b.getFieldValue(field) as string;
 const dedent = (s: string) => s.replace(/^ {4}/gm, '');
 
-const C = { mb: 210, sensor: 140, out: 20, time: 260, iot: 300 };
+const C = { mb: '#1e90ff', sensor: 140, out: 20, time: 260, iot: 300 };
 
 export const KIT_BLOCKS: KitBlock[] = [
   // ---------- micro:bit ----------
@@ -62,6 +66,21 @@ export const KIT_BLOCKS: KitBlock[] = [
     ts: (g, b) => `basic.showString(${g.valueToCode(b, 'X', 0) || '""'})\n`,
   },
   { type: 'mb_clear', kind: 'stmt', colour: C.mb, ts: () => 'basic.clearScreen()\n' },
+  {
+    type: 'mb_show_leds', kind: 'stmt', colour: C.mb,
+    after: [{ type: 'field_leds', name: 'LEDS', value: '0'.repeat(25) }],
+    ts: (_g, b) => `${ledsToTs(String(b.getFieldValue('LEDS')))}\n`,
+  },
+  {
+    type: 'mb_show_icon', kind: 'stmt', colour: C.mb,
+    argsT: () => [
+      {
+        type: 'field_dropdown', name: 'ICON',
+        options: ICONS.map((i) => [{ src: patternUri(i.bits), width: 34, height: 34, alt: i.en }, i.id]),
+      },
+    ],
+    ts: (_g, b) => `basic.showIcon(IconNames.${b.getFieldValue('ICON')})\n`,
+  },
   {
     type: 'mb_beep', kind: 'stmt', colour: C.mb,
     args: [
@@ -199,7 +218,7 @@ export const isProvisional = (type: string) => BY_TYPE.get(type)?.provisional ==
 
 const MSG_KEY: Record<string, string> = {
   mb_on_start: 'b_on_start', mb_forever: 'b_forever', mb_on_button: 'b_on_button', mb_pause: 'b_pause',
-  mb_show_number: 'b_show_number', mb_show_string: 'b_show_string', mb_clear: 'b_clear', mb_beep: 'b_beep',
+  mb_show_number: 'b_show_number', mb_show_string: 'b_show_string', mb_clear: 'b_clear', mb_beep: 'b_beep', mb_show_leds: 'b_show_leds', mb_show_icon: 'b_show_icon',
   s_soil: 'b_soil', s_water: 'b_water', s_light: 'b_light', s_noise: 'b_noise', s_dust: 'b_dust',
   s_sonar: 'b_sonar', s_pir: 'b_pir', s_bme: 'b_bme',
   o_oled_init: 'b_oled_init', o_oled_clear: 'b_oled_clear', o_oled_string: 'b_oled_string',
@@ -222,6 +241,10 @@ export function registerKitBlocks(t: T) {
     // message uses %1..%n in order; hats append the statement slot as the last arg
     json.message0 = d.kind === 'hat' ? `${msg} %${args.length}` : msg;
     json.args0 = args;
+    if (d.after) {
+      json.message1 = '%1';
+      json.args1 = d.after;
+    }
     if (d.kind === 'value') json.output = d.output;
     else if (d.kind === 'stmt') {
       json.previousStatement = null;

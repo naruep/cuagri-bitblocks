@@ -9,11 +9,14 @@ export function makeToolbox(t: T) {
     kind: 'categoryToolbox',
     contents: [
       {
-        kind: 'category', name: t('catMicrobit'), colour: '210',
+        // same order as MakeCode's "Basic", then the button event and tone that MakeCode keeps in Input / Music
+        kind: 'category', name: t('catMicrobit'), colour: '#1e90ff',
         contents: [
-          blk('mb_on_start'), blk('mb_forever'), blk('mb_on_button'),
-          blk('mb_pause', { MS: n(1000) }),
-          blk('mb_show_number', { X: n(0) }), blk('mb_show_string', { X: s('Hello') }), blk('mb_clear'),
+          blk('mb_on_start'), blk('mb_forever'),
+          blk('mb_show_number', { X: n(0) }), blk('mb_show_leds'), blk('mb_show_icon'),
+          blk('mb_show_string', { X: s('Hello!') }), blk('mb_clear'),
+          blk('mb_pause', { MS: n(100) }),
+          blk('mb_on_button'),
           blk('mb_beep', { F: n(262), D: n(200) }),
         ],
       },

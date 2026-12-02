@@ -329,3 +329,13 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
   .modes button, .topbar .nav { padding: 6px 9px; }
   .top-actions { gap: 2px; }
 }
+
+/* ---- 5x5 LED grid field (show leds) ---- */
+.led-bg { fill: #1b2a41; stroke: rgba(255, 255, 255, .35); }
+.led-cell { fill: #3a2a35; cursor: pointer; }
+.led-cell:hover { fill: #6a3a44; }
+.led-cell.on { fill: #ff3b30; }
+.blocklyEditableField > rect.led-bg, .blocklyNonEditableField > rect.led-bg { fill: #1b2a41 !important; fill-opacity: 1 !important; stroke: rgba(255, 255, 255, .35) !important; }
+.blocklyEditableField > rect.led-cell, .blocklyNonEditableField > rect.led-cell { fill: #3a2a35 !important; fill-opacity: 1 !important; }
+.blocklyEditableField > rect.led-cell:hover { fill: #6a3a44 !important; }
+.blocklyEditableField > rect.led-cell.on, .blocklyNonEditableField > rect.led-cell.on { fill: #ff3b30 !important; }
