@@ -13,7 +13,6 @@ export const EXTENSION_DEP = 'github:tinkertanker/pxt-iot-environment-kit#v5.6.6
 export interface ProjectFiles {
   'main.ts': string;
   'pxt.json': string;
-  'README.md': string;
 }
 
 export function buildProjectFiles(name: string, code: string): ProjectFiles {
@@ -21,13 +20,12 @@ export function buildProjectFiles(name: string, code: string): ProjectFiles {
     name,
     description: 'Created with BitBlocks - Faculty of Integrated Agriculture, Chulalongkorn University',
     dependencies: { core: '*', [EXTENSION_NAME]: EXTENSION_DEP },
-    files: ['main.ts', 'README.md'],
+    files: ['main.ts'],
     preferredEditor: 'tsprj',
   };
   return {
     'main.ts': code,
     'pxt.json': JSON.stringify(pxt, null, 4),
-    'README.md': `# ${name}\n\nCreated with BitBlocks (ELECFREAKS Smart Science IoT Kit).\n`,
   };
 }
 

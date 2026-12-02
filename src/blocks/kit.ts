@@ -119,7 +119,7 @@ export const KIT_BLOCKS: KitBlock[] = [
   {
     type: 's_sonar', kind: 'value', colour: C.sensor, output: 'Number',
     args: [{ type: 'field_dropdown', name: 'PIN', options: pinOpts(DIGITAL_PINS) }],
-    ts: (_g, b) => [`Environment.sonarbit_distance(Distance_Unit.Distance_Unit_cm, DigitalPin.${pin(b)})`, 0],
+    ts: (_g, b) => [`Environment.sonarbit_distance(Environment.Distance_Unit.Distance_Unit_cm, DigitalPin.${pin(b)})`, 0],
   },
   {
     type: 's_pir', kind: 'value', colour: C.sensor, output: 'Boolean',
@@ -134,7 +134,7 @@ export const KIT_BLOCKS: KitBlock[] = [
         options: [[t('opt_temp'), 'temperature_C'], [t('opt_hum'), 'humidity'], [t('opt_pres'), 'pressure']],
       },
     ],
-    ts: (_g, b) => [`Environment.octopus_BME280(BME280_state.BME280_${b.getFieldValue('KIND')})`, 0],
+    ts: (_g, b) => [`Environment.octopus_BME280(Environment.BME280_state.BME280_${b.getFieldValue('KIND')})`, 0],
   },
 
   // ---------- OLED / servo ----------
