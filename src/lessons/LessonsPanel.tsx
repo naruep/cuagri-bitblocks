@@ -135,7 +135,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   // so React would replace the button each time and swallow clicks while the simulator keeps re-rendering the app
   const startLesson = () => {
     void askConfirm('replace', t.confirmLoad).then((ok) => {
-      if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); }
+      if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(1); }
     });
   };
 
