@@ -543,3 +543,20 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .cd-actions button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 @keyframes cd-pop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cd-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* tall modal content must scroll, never squash its children (tabs vanished on the iPad tab) */
+.modal > * { flex-shrink: 0; }
+
+/* ---- short connection guides ---- */
+.flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 2px; padding: 12px 8px; border-radius: 12px; background: color-mix(in srgb, var(--terq) 10%, transparent); }
+.flow-item { display: flex; align-items: center; gap: 2px; }
+.flow-arrow { color: var(--terq); font-weight: 700; padding: 0 4px; }
+.flow-node { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; text-align: center; min-width: 64px; }
+.flow-ic { font-size: 24px; line-height: 1.2; }
+.cstep { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; }
+.cstep li { display: flex; gap: 10px; align-items: flex-start; }
+.cnum { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--terq); color: var(--brand-ink); font-weight: 700; font-size: 13px; margin-top: 1px; }
+.ipad-guide .more { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.ipad-guide .more summary { cursor: pointer; font-weight: 600; }
+.ipad-guide .more ul { margin: 8px 0 4px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; }
+.ipad-guide .hint { margin: 0; text-align: center; }
