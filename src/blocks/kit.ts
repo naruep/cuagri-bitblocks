@@ -138,7 +138,7 @@ export const KIT_BLOCKS: KitBlock[] = [
   },
 
   // ---------- OLED / servo ----------
-  { type: 'o_oled_init', kind: 'stmt', colour: C.out, ts: () => 'OLED.init(64, 128)\n' },
+  { type: 'o_oled_init', kind: 'stmt', colour: C.out, ts: () => 'OLED.init(128, 64)\n' },
   { type: 'o_oled_clear', kind: 'stmt', colour: C.out, ts: () => 'OLED.clear()\n' },
   {
     type: 'o_oled_string', kind: 'stmt', colour: C.out,

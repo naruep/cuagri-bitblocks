@@ -3,7 +3,32 @@ import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
 import { LESSONS, type Lesson } from './lessons';
 import { runLessonChecks, type CheckResult } from './runner';
+import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
+
+/** colour-code block / category names written in "quotes" with the same colour as their toolbox category */
+const CAT_RULES: [RegExp, CatId][] = [
+  [/oled/i, 'oled'],
+  [/wifi|smartiot|iot/i, 'iot'],
+  [/ความชื้นดิน|ระดับน้ำ|แสง|pir|อัลตราโซนิก|bme280|เซนเซอร์|soil|water|light|ultrasonic|sensors/i, 'sensors'],
+  [/ส่งเสียง|ดนตรี|tone|music/i, 'music'],
+  [/เซอร์โว|servo/i, 'servo'],
+  [/เงื่อนไข|logic|ถ้า|^และ$|if|and|เปรียบเทียบ|compare/i, 'logic'],
+  [/ปุ่ม|อินพุต|button|input/i, 'input'],
+  [/ขั้นสูง|advanced/i, 'advanced'],
+];
+const catOf = (name: string): CatId => CAT_RULES.find(([re]) => re.test(name))?.[1] ?? 'basic';
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/"([^"]+)"/).map((seg, i) =>
+        i % 2 === 1
+          ? <span key={i} className="bk" style={{ ['--bk' as string]: CAT[catOf(seg)] }}>{seg}</span>
+          : <span key={i}>{seg}</span>,
+      )}
+    </>
+  );
+}
 
 const T = {
   th: {
@@ -11,7 +36,7 @@ const T = {
     steps: ['ต่อเซนเซอร์', 'เขียนบล็อก', 'ทดสอบ', 'ตรวจงาน'],
     s1: 'ดูว่าต้องต่อเซนเซอร์ตัวไหนเข้ากับพอร์ตใดของ IoT:bit', s1btn: 'ดูวิธีต่อเซนเซอร์', s1none: 'บทนี้ยังไม่ใช้เซนเซอร์ ข้ามไปขั้นต่อไปได้เลย',
     prep: 'เตรียมบอร์ดก่อน: ใส่ micro:bit ลงใน IoT:bit แล้วต่อสาย USB เข้าคอมพิวเตอร์',
-    s2: 'ทำตามลำดับนี้ (กดปุ่มด้านล่างเพื่อโหลดบล็อกตั้งต้นก่อน)', s2btn: 'เริ่มบทเรียน (โหลดบล็อกตั้งต้น)',
+    s2: 'กด "เริ่มบทเรียน" ด้านบนเพื่อโหลดบล็อกตั้งต้น แล้วทำตามลำดับนี้', s2btn: 'เริ่มบทเรียน',
     s3: 'รันในตัวจำลอง ลองปรับค่าเซนเซอร์หรือเลือกสถานการณ์ดูว่าโปรแกรมตอบสนองถูกไหม', s3btn: 'ทดสอบในตัวจำลอง',
     s4: 'ระบบจะลองโปรแกรมของคุณกับสถานการณ์เหล่านี้', s4btn: 'ตรวจงาน', s4empty: 'ยังไม่มีบล็อกให้ตรวจ',
     next: 'ถัดไป', help: 'ต้องการคำแนะนำ?', hintLabel: 'คำแนะนำ', solution: 'ยังไม่เข้าใจ? ดูเฉลย',
@@ -23,7 +48,7 @@ const T = {
     steps: ['Sensors', 'Build', 'Test', 'Check'],
     s1: 'See which sensor goes into which port of the IoT:bit', s1btn: 'Sensor wiring guide', s1none: 'No sensors in this lesson yet. Skip to the next step.',
     prep: 'Prepare the board first: seat the micro:bit in the IoT:bit and plug the USB cable into your computer.',
-    s2: 'Follow these steps (press the button below to load the starter blocks first)', s2btn: 'Start lesson (load starter blocks)',
+    s2: 'Press "Start lesson" above to load the starter blocks, then follow these steps', s2btn: 'Start lesson',
     s3: 'Run it in the simulator; change sensor values or pick a scenario and watch the response', s3btn: 'Test in simulator',
     s4: 'The app tries your program against these situations', s4btn: 'Check my work', s4empty: 'No blocks to check yet',
     next: 'Next', help: 'Need help?', hintLabel: 'Hint', solution: 'Still stuck? Show solution',
@@ -108,6 +133,12 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
 
   // a plain function returning JSX (not a nested component): a nested component is a new type on every render,
   // so React would replace the button each time and swallow clicks while the simulator keeps re-rendering the app
+  const startLesson = () => {
+    void askConfirm('replace', t.confirmLoad).then((ok) => {
+      if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); }
+    });
+  };
+
   const nextBtn = (to: number) => (
     <button className="ghost" onClick={() => setStep(to)}>{t.next} ›</button>
   );
@@ -130,16 +161,13 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
       case 1:
         return (
           <>
-            <p>{t.s2}</p>
+            <p><Rich text={t.s2} /></p>
             <ol className="cstep">
               {lesson.build.map((b, k) => (
-                <li key={k}><span className="cnum">{k + 1}</span><span>{b[lang]}</span></li>
+                <li key={k}><span className="cnum">{k + 1}</span><span><Rich text={b[lang]} /></span></li>
               ))}
             </ol>
             <div className="row">
-              <button className="primary" onClick={() => { void askConfirm('replace', t.confirmLoad).then((ok) => { if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>
-                🧩 {t.s2btn}
-              </button>
               {nextBtn(2)}
             </div>
           </>
@@ -220,10 +248,15 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
       <ol className="steps4">
         {t.steps.map((label, i) => (
           <li key={label} className={`s4 ${step === i ? 'active' : ''} ${i < step ? 'past' : ''}`}>
-            <button className="s4-head" onClick={() => setStep(i)} aria-expanded={step === i}>
-              <span className="s4-num">{i < step ? '✓' : i + 1}</span>
-              <span className="s4-label">{label}</span>
-            </button>
+            <div className="s4-row">
+              <button className="s4-head" onClick={() => setStep(i)} aria-expanded={step === i}>
+                <span className="s4-num">{i < step ? '✓' : i + 1}</span>
+                <span className="s4-label">{label}</span>
+              </button>
+              {i === 1 && step === 1 && (
+                <button className="primary s4-go" onClick={startLesson}>🧩 {t.s2btn}</button>
+              )}
+            </div>
             {step === i && <div className="s4-body">{body(i)}</div>}
           </li>
         ))}
