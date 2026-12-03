@@ -1,7 +1,7 @@
 import { askConfirm } from '../dialog';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
-import { LESSONS, type Lesson } from './lessons';
+import { LESSONS, loadLessonState, saveLessonState, type Lesson } from './lessons';
 import { runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
@@ -58,7 +58,6 @@ const T = {
 } as const;
 
 const DONE_KEY = 'cuagri.done';
-const STATE_KEY = 'cuagri.lesson';
 const loadDone = (): string[] => {
   try {
     return JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]');
@@ -66,16 +65,6 @@ const loadDone = (): string[] => {
     return [];
   }
 };
-const loadState = (): { id: string; step: number } => {
-  try {
-    const s = JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null');
-    if (s && LESSONS.some((l) => l.id === s.id)) return { id: s.id, step: Math.min(3, Math.max(0, Number(s.step) || 0)) };
-  } catch {
-    /* ignore */
-  }
-  return { id: LESSONS[0].id, step: 0 };
-};
-
 /** the solution uses RTC / IoT / text blocks, which live in the collapsed "Advanced" group */
 const needsAdvanced = (l: Lesson) => /"type":"(i_|t_rtc|text")/.test(JSON.stringify(l.solution));
 const stripNumber = (s: string) => s.replace(/^\d+\.\s*/, '');
@@ -91,7 +80,7 @@ interface Props {
 
 export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }: Props) {
   const t = T[lang];
-  const init = loadState();
+  const init = loadLessonState();
   const [id, setId] = useState(init.id);
   const [step, setStep] = useState(init.step);
   const [res, setRes] = useState<CheckResult | null>(null);
@@ -101,13 +90,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   const idx = LESSONS.indexOf(lesson);
   const nextLesson = LESSONS[idx + 1];
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STATE_KEY, JSON.stringify({ id, step }));
-    } catch {
-      /* ignore */
-    }
-  }, [id, step]);
+  useEffect(() => saveLessonState(id, step), [id, step]);
 
   const pick = (l: Lesson) => {
     setId(l.id);

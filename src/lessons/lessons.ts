@@ -280,3 +280,23 @@ export const LESSONS: Lesson[] = [
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
+
+/** where the student is (lesson + step 0..3). Kept in storage because the lessons panel unmounts
+ *  while the sensor guide is shown in the same dock. */
+const STATE_KEY = 'cuagri.lesson';
+export const loadLessonState = (): { id: string; step: number } => {
+  try {
+    const s = JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null');
+    if (s && lessonById(s.id)) return { id: s.id, step: Math.min(3, Math.max(0, Number(s.step) || 0)) };
+  } catch {
+    /* ignore */
+  }
+  return { id: LESSONS[0].id, step: 0 };
+};
+export const saveLessonState = (id: string, step: number) => {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ id, step }));
+  } catch {
+    /* ignore */
+  }
+};

@@ -42,6 +42,7 @@ const UI = {
     plan: 'ชิ้นส่วนที่โปรแกรมของคุณใช้',
     noPlan: 'ยังไม่มีบล็อกที่ใช้เซนเซอร์ เลือกโมดูลที่อยากดูวิธีต่อด้านล่าง',
     all: 'ดูโมดูลทั้งหมด', step: 'ขั้นที่', prev: 'ขั้นก่อนหน้า', next: 'ขั้นถัดไป', nextPart: 'ชิ้นต่อไป', partOf: (i: number, n: number) => `ชิ้นที่ ${i}/${n}`,
+    toBuild: 'ต่อครบแล้ว → ไปเขียนบล็อก',
     getReady: 'เตรียมอุปกรณ์', check: 'ตรวจสอบการทำงาน', play: 'เล่นอัตโนมัติ', pause: 'หยุดเล่น', onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
     groups: { sensor: 'เซนเซอร์', output: 'แสดงผล / ควบคุม', onboard: 'อยู่ในบอร์ด' },
     legend: 'สีของสายและขา', S: 'สัญญาณ', V: 'ไฟเลี้ยง', G: 'กราวด์', SCL: 'นาฬิกา', SDA: 'ข้อมูล',
@@ -54,6 +55,7 @@ const UI = {
     plan: 'Parts your program uses',
     noPlan: 'No sensor blocks yet. Pick a module below to see how to wire it.',
     all: 'All modules', step: 'Step', prev: 'Previous step', next: 'Next step', nextPart: 'Next part', partOf: (i: number, n: number) => `Part ${i}/${n}`,
+    toBuild: 'All connected → Build the blocks',
     getReady: 'Get ready', check: 'Check it works', play: 'Auto-play', pause: 'Pause', onboard: 'built into the board, no cable', plug: 'Plug into',
     groups: { sensor: 'Sensors', output: 'Display / Control', onboard: 'Built into the board' },
     legend: 'Wire and pin colours', S: 'signal', V: 'power', G: 'ground', SCL: 'clock', SDA: 'data',
@@ -308,9 +310,11 @@ interface Props {
   focus?: ModuleId;
   /** parts the current lesson needs (shown in the plan even before their blocks are in the program) */
   lessonParts?: ModuleId[];
+  /** set when opened from a lesson: continue to its "Build" step after the last part */
+  onBuild?: () => void;
 }
 
-export default function WiringPanel({ lang, pins, used, focus, lessonParts }: Props) {
+export default function WiringPanel({ lang, pins, used, focus, lessonParts, onBuild }: Props) {
   const u = UI[lang];
   // the plan = the lesson's parts (in lesson order) + every module the program already uses
   const plan = useMemo(() => {
@@ -431,6 +435,9 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts }: Pr
             <span aria-hidden>{nextPart.icon}</span>
             <strong>{nextPart.name[lang]}</strong> ›
           </button>
+        )}
+        {onBuild && step === 2 && planIdx >= 0 && !nextPart && (
+          <button className="primary big tobuild" onClick={onBuild}>{u.toBuild}</button>
         )}
       </div>
 

@@ -9,6 +9,7 @@ import { Sim } from './sim/runtime';
 import SimPanel from './sim/SimPanel';
 import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
+import { LESSONS, lessonById, loadLessonState, saveLessonState } from './lessons/lessons';
 import type { ModuleId } from './wiring/modules';
 import { Icon } from './icons';
 import { buildMkcd } from './export/mkcd';
@@ -44,6 +45,8 @@ export default function App() {
   const [name, setName] = useState(readName);
   const [wiringFocus, setWiringFocus] = useState<ModuleId | undefined>();
   const [wiringParts, setWiringParts] = useState<ModuleId[] | undefined>();
+  /** lesson the sensor guide was opened from (shows the way back to it) */
+  const [returnTo, setReturnTo] = useState<string | undefined>();
   const [installEv, setInstallEv] = useState<InstallEvent | null>(null);
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -214,6 +217,21 @@ export default function App() {
     setDrawer(next);
     if (next && isNarrow()) setSimOpen(false);
   };
+  /** show the sensor guide; opened while a lesson is showing, it remembers that lesson and lists its parts */
+  const showWiring = (focus?: ModuleId, parts?: ModuleId[]) => {
+    const from = drawer === 'lessons' ? loadLessonState().id : undefined;
+    setReturnTo(from);
+    setWiringFocus(focus);
+    setWiringParts(parts ?? (from ? lessonById(from)?.parts : undefined));
+    setDrawer('wiring');
+    if (isNarrow()) setSimOpen(false);
+  };
+  const backLesson = returnTo ? lessonById(returnTo) : undefined;
+  /** from the sensor guide on to the lesson's "Build" step */
+  const goBuild = () => {
+    if (returnTo) saveLessonState(returnTo, 1);
+    setDrawer('lessons');
+  };
   /** lesson step "Test": show the simulator and run the current program */
   const testLesson = () => {
     setSimOpen(true);
@@ -260,7 +278,7 @@ export default function App() {
             ▶<span className="lbl"> {t('tabSimShort')}</span>
           </button>
           <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')}>{t('tabLessons')}</button>
-          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => { if (drawer !== 'wiring') { setWiringFocus(undefined); setWiringParts(undefined); } toggleDrawer('wiring'); }}>{t('tabWiring')}</button>
+          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => (drawer === 'wiring' ? setDrawer(null) : showWiring())}>{t('tabWiring')}</button>
           {installEv && (
             <button className="nav" onClick={() => void installEv.prompt().then(() => setInstallEv(null))}>{t('installApp')}</button>
           )}
@@ -327,17 +345,24 @@ export default function App() {
               <strong>{drawer === 'lessons' ? t('tabLessons') : t('tabWiring')}</strong>
               <button className="icon-btn" onClick={() => setDrawer(null)} aria-label={t('close')}>✕</button>
             </div>
-            <div className="drawer-body">
+            {drawer === 'wiring' && backLesson && (
+              <button className="backbar" onClick={() => setDrawer('lessons')}>
+                <span aria-hidden>‹</span>
+                <span>{t('backToLesson')} {LESSONS.indexOf(backLesson) + 1} · {backLesson.title[lang].replace(/^\d+\.\s*/, '')}</span>
+              </button>
+            )}
+            {/* keyed so each panel has its own scroll position */}
+            <div className="drawer-body" key={drawer}>
               {drawer === 'lessons' && (
                 <LessonsPanel
                   lang={lang}
                   simCode={gen.simCode}
                   onLoad={(json, advanced) => { setLoad({ n: Date.now(), json, advanced }); setView('blocks'); }}
-                  onWiring={(id, parts) => { setWiringFocus(id); setWiringParts(parts); setDrawer('wiring'); if (isNarrow()) setSimOpen(false); }}
+                  onWiring={showWiring}
                   onTest={testLesson}
                 />
               )}
-              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} lessonParts={wiringParts} />}
+              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} lessonParts={wiringParts} onBuild={backLesson ? goBuild : undefined} />}
             </div>
           </aside>
         )}
