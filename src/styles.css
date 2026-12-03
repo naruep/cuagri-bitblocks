@@ -650,3 +650,26 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
   .bt-reset, .bt-tap, .bt-count, .bt-led, .bt-logo { animation: none; }
   .bt-count, .bt-logo { opacity: 1; }
 }
+
+/* ======== phones: a companion screen (lessons, sensor wiring, simulator) ======== */
+.phone-note { display: none; }
+@media (max-width: 600px) {
+  .phone-note { display: flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 4px 8px 4px 12px; font-size: 12px; line-height: 1.45; background: color-mix(in srgb, var(--terq) 18%, var(--panel)); border-bottom: 1px solid var(--line); }
+  .phone-note span { flex: 1; }
+}
+@media (max-width: 480px) {
+  /* the block / JavaScript switch does not fit beside the dock buttons (it overlapped the logo) */
+  .topbar .modes { display: none; }
+  .topbar .brand { flex-shrink: 0; }
+  .bottombar { gap: 6px; padding: 6px; }
+  .bottombar .run-dot { display: none; }
+  .bb-run { gap: 6px; }
+  .bottombar .bb-btn { min-width: 40px; padding: 0 8px; }
+  .bottombar .dl-group .export-btn { padding: 0 10px; }
+}
+@media (max-width: 360px) {
+  .bottombar .dl-group .lbl-th { display: none; }
+  .topbar { gap: 2px; padding: 0 4px; }
+  .topbar .nav { padding: 6px 5px; }
+  .logo-chip { padding: 3px; }
+}

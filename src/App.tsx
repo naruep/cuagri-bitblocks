@@ -50,6 +50,8 @@ export default function App() {
   const [returnTo, setReturnTo] = useState<string | undefined>();
   /** portrait tablets show the right dock as a bottom sheet; this makes it cover the screen */
   const [sheetFull, setSheetFull] = useState(false);
+  /** phones are for looking things up; the note says so until it is dismissed (CSS shows it on phones only) */
+  const [phoneNote, setPhoneNote] = useState(true);
   const [installEv, setInstallEv] = useState<InstallEvent | null>(null);
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -317,6 +319,13 @@ export default function App() {
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void importProject(e.target.files?.[0])} />
         </div>
       </header>
+
+      {phoneNote && (
+        <div className="phone-note" role="note">
+          <span>{t('phoneNote')}</span>
+          <button className="icon-btn" onClick={() => setPhoneNote(false)} aria-label={t('close')}>✕</button>
+        </div>
+      )}
 
       <main className="ide">
         {/* Simulator dock: shares the screen with the blocks (side by side on wide screens, stacked on phones).
