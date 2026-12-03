@@ -359,12 +359,15 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .blocklyEditableField > rect.led-cell.on, .blocklyNonEditableField > rect.led-cell.on { fill: #ff3b30 !important; }
 
 /* ======== v6: lessons panel (number strip, goal box, 4-step guide) ======== */
-.lesson-strip { display: flex; flex-wrap: wrap; gap: 6px; }
-.lnum { width: 38px; height: 38px; padding: 0; border-radius: 50%; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.lesson-tabs { display: flex; border-bottom: 1px solid var(--line); }
+.lesson-tabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; margin-bottom: -1px; padding: 8px 4px; font-weight: 600; color: var(--muted); }
+.lesson-tabs button.on { color: var(--ink); border-bottom-color: var(--terq); }
+.lesson-tabs .count { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+/* eight equal columns for both tabs, so a number keeps its place and size */
+.lesson-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.lnum { height: 38px; min-width: 0; padding: 0; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .lnum.done { border-color: var(--terq); color: var(--terq); }
-.lnum.on { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); transform: scale(1.08); }
-.strip-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: -6px; }
-.lesson-strip.practice .lnum { border-radius: 10px; }
+.lnum.on { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); }
 .lesson-title { font-size: 17px; line-height: 1.3; }
 .goal-box { border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--terq) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--terq) 45%, var(--line)); display: flex; flex-direction: column; gap: 6px; }
 .goal-box p { margin: 0; font-size: 15px; line-height: 1.5; }
@@ -616,7 +619,8 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
   .icon-nav, .topbar summary.icon-nav { width: 44px; height: 44px; }
   .icon-btn { min-width: 44px; min-height: 44px; }
   .menu-pop button, .menu-pop .btn { min-height: 44px; }
-  .lnum, .round { width: 44px; height: 44px; }
+  .round { width: 44px; height: 44px; }
+  .lnum, .lesson-tabs button { height: 44px; }
   .bottombar .export-btn, .export-more > summary, .bb-btn, .bottombar .name-input { min-height: 44px; }
   .part, .s4-head, .s4-body button, .s4-go, .linkbtn, .backbtn, .ipad-guide .more summary { min-height: 44px; }
   .dots { gap: 22px; }

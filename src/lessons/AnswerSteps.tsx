@@ -70,6 +70,12 @@ export default function AnswerSteps({ lang, states, renderText }: Props) {
         Blockly.Events.enable();
       }
       await Blockly.renderManagement.finishQueuedRenders();
+      // stack the top blocks so that they never overlap, whatever their height in this language
+      let y = 0;
+      for (const block of ws.getTopBlocks(true)) {
+        block.moveTo(new Blockly.utils.Coordinate(0, y));
+        y += block.getHeightWidth().height + 16;
+      }
       return ws.getBlocksBoundingBox();
     };
     void (async () => {
@@ -79,7 +85,8 @@ export default function AnswerSteps({ lang, states, renderText }: Props) {
       const scale = Math.min(0.8, (box.clientWidth - 16) / (full.right - full.left));
       const area = await load(states[step]);
       if (cancelled) return;
-      box.style.height = `${(area.bottom - area.top) * scale + 20}px`;
+      // a step without blocks (creating a variable) has no picture
+      box.style.height = ws.getTopBlocks(false).length ? `${(area.bottom - area.top) * scale + 20}px` : '0';
       Blockly.svgResize(ws);
       ws.setScale(scale);
       ws.translate(8 - area.left * scale, 10 - area.top * scale);

@@ -25,10 +25,10 @@ export async function selfTest() {
     const start = await run(l.starter);
     let solOk = sol.r.results.every(Boolean) && !sol.r.error;
     // a picture answer must have one state per step and end in a program that passes
-    const preview = l.practice?.preview;
-    if (preview) {
+    if (l.practice) {
+      const { preview, answer } = l.practice;
       const last = await run(preview[preview.length - 1]);
-      const ok = preview.length === l.practice!.answer.length && last.r.results.every(Boolean) && !last.r.error;
+      const ok = preview.length === answer.length && last.r.results.every(Boolean) && !last.r.error;
       if (!ok) rows.push(`FAIL ${l.id} preview: ${JSON.stringify(last.r.results)}`);
       solOk &&= ok;
     }

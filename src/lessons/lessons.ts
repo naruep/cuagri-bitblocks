@@ -28,7 +28,7 @@ export interface Lesson {
   practice?: {
     level: L10n; after: number; hint2: L10n; answer: L10n[];
     /** the program after each answer step, shown as a picture (same length as `answer`) */
-    preview?: object[];
+    preview: object[];
   };
 }
 
@@ -352,17 +352,66 @@ const clearLeds = (): B => ({ type: 'mb_clear' });
 const varField = { VAR: { id: 'v_count' } };
 const ledsOn = (s: Sim) => s.state.leds.some((row) => row.some(Boolean));
 
-/** the night-light answer after each of its steps; the ids say which blocks are new (highlighted) */
-const nightLightSteps = (): object[] => {
-  const tag = (id: string, b: B): B => ({ ...b, id });
-  const light = () => tag('light', sensor('s_light', 'P1'));
-  return [1, 2, 3, 4, 5, 6].map((step) => {
-    const cond = step >= 3 ? tag('compare', cmp('LT', light(), 30)) : null;
-    const check = tag('if', ifThen(cond, step >= 4 ? [tag('icon', showIcon('Heart'))] : [], step >= 5 ? [tag('clear', clearLeds())] : []));
-    const body = step >= 6 ? [check, tag('pause', pause(200))] : step >= 2 ? [check] : [];
-    return ws(tag('forever', forever(body, 20)));
-  });
-};
+/* The answers as pictures: the program after each answer step. The ids say which blocks are new
+ * (highlighted); the picture stacks the top blocks itself, so y only gives their order. */
+const tag = (id: string, b: B): B => ({ ...b, id });
+const steps = (count: number, program: (step: number) => object): object[] =>
+  Array.from({ length: count }, (_, k) => program(k + 1));
+
+const nightLightSteps = () => steps(6, (step) => {
+  const light = tag('light', sensor('s_light', 'P1'));
+  const cond = step >= 3 ? tag('compare', cmp('LT', light, 30)) : null;
+  const check = tag('if', ifThen(cond, step >= 4 ? [tag('icon', showIcon('Heart'))] : [], step >= 5 ? [tag('clear', clearLeds())] : []));
+  const body = step >= 6 ? [check, tag('pause', pause(200))] : step >= 2 ? [check] : [];
+  return ws(tag('forever', forever(body, 20)));
+});
+
+const soundWatchSteps = () => steps(6, (step) => {
+  const noise = (id: string) => tag(id, sensor('s_noise', 'P1'));
+  const start = tag('start', onStart([tag('init', oledInit())]));
+  if (step < 2) return ws(start);
+  const body = [tag('clear', oledClear()), tag('label', oledStr('Noise:'))];
+  if (step >= 3) body.push(tag('number', oledNum(noise('noise1'))));
+  if (step >= 4) body.push(tag('if', ifThen(tag('compare', cmp('GT', noise('noise2'), 70)), step >= 5 ? [tag('beep', beep())] : [])));
+  if (step >= 6) body.push(tag('pause', pause(500)));
+  return ws(start, tag('forever', forever(body)));
+});
+
+const buttonValuesSteps = () => steps(5, (step) => {
+  const screen = (id: string, label: string, value: B) =>
+    [tag(`${id}clear`, oledClear()), tag(`${id}label`, oledStr(label)), tag(`${id}number`, oledNum(tag(`${id}value`, value)))];
+  const blocks = [tag('start', onStart([tag('init', oledInit())]))];
+  if (step >= 2) blocks.push(tag('onA', hat('mb_on_button', 200, step >= 3 ? screen('a', 'Soil:', SOIL()) : [], { BTN: 'A' })));
+  if (step >= 4) blocks.push(tag('onB', hat('mb_on_button', 400, step >= 5 ? screen('b', 'Temp:', bme('temperature_C')) : [], { BTN: 'B' })));
+  return ws(...blocks);
+});
+
+const ventSteps = () => steps(6, (step) => {
+  const temp = (id: string) => tag(id, bme('temperature_C'));
+  const start = tag('start', onStart([tag('close', servo(0))]));
+  if (step < 2) return ws(start);
+  const body = [tag('hot', ifThen(tag('gt', cmp('GT', temp('temp1'), 32)), step >= 3 ? [tag('open', servo(90))] : []))];
+  if (step >= 4) body.push(tag('cool', ifThen(tag('lt', cmp('LT', temp('temp2'), 28)), step >= 5 ? [tag('shut', servo(0))] : [])));
+  if (step >= 6) body.push(tag('pause', pause(500)));
+  return ws(start, tag('forever', forever(body)));
+});
+
+const counterSteps = () => steps(6, (step) => {
+  const blocks: B[] = [];
+  if (step >= 2) blocks.push(tag('start', onStart([tag('init', oledInit())])));
+  if (step >= 3) blocks.push(tag('onA', hat('mb_on_button', 200, [tag('add', { type: 'math_change', fields: varField, inputs: { DELTA: num(1) } })], { BTN: 'A' })));
+  if (step >= 4) {
+    const zero = val(tag('zero', { type: 'math_number', fields: { NUM: 0 } }));
+    blocks.push(tag('onB', hat('mb_on_button', 400, [tag('reset', { type: 'variables_set', fields: varField, inputs: { VALUE: zero } })], { BTN: 'B' })));
+  }
+  if (step >= 5) {
+    const body = [tag('clear', oledClear()), tag('show', oledNum(tag('count', { type: 'variables_get', fields: varField })))];
+    if (step >= 6) body.push(tag('pause', pause(200)));
+    blocks.push(tag('forever', forever(body, 600)));
+  }
+  // step 1 only creates the variable: no blocks yet
+  return { ...ws(...blocks), variables: [{ name: 'count', id: 'v_count' }] };
+});
 
 /** Different from the lessons: students start from an empty workspace and build the whole program.
  *  The solution blocks are only used by ?selftest; keep each practice.answer in step with them. */
@@ -428,7 +477,7 @@ export const CHALLENGES: Lesson[] = [
       th: 'แสดงระดับเสียงบนจอ OLED ตลอดเวลา และเมื่อดังเกิน 70 dB ให้ส่งเสียงเตือน',
       en: 'Keep showing the noise level on the OLED, and play a warning tone when it is above 70 dB.',
     },
-    hint: { th: 'คิดถึงบทที่ 3: แสดงค่าก่อน แล้วตรวจเงื่อนไข คราวนี้เตือนเมื่อค่า "สูง" ไม่ใช่ต่ำ', en: 'Think of lesson 3: show the value, then test it. This time warn when the value is high, not low.' },
+    hint: { th: 'คิดถึงบทที่ 3: แสดงค่าก่อน แล้วตรวจเงื่อนไข คราวนี้เตือนเมื่อค่าสูง ไม่ใช่ต่ำ', en: 'Think of lesson 3: show the value, then test it. This time warn when the value is high, not low.' },
     build: [],
     parts: ['oled', 'noise'],
     starter: ws(),
@@ -453,6 +502,7 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: EASY,
       after: 4,
+      preview: soundWatchSteps(),
       answer: [
         { th: '"เมื่อเริ่มต้น": ใส่ "เริ่มต้นจอ OLED"', en: '"on start": add "initialize OLED"' },
         { th: '"วนซ้ำตลอดไป": ใส่ "ล้างจอ OLED" แล้ว "OLED แสดงข้อความ" พิมพ์ Noise:', en: '"forever": add "clear OLED", then "OLED show string" with Noise:' },
@@ -506,6 +556,7 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: MEDIUM,
       after: 4,
+      preview: buttonValuesSteps(),
       answer: [
         { th: '"เมื่อเริ่มต้น": ใส่ "เริ่มต้นจอ OLED"', en: '"on start": add "initialize OLED"' },
         { th: 'หมวด "อินพุต": ลาก "เมื่อกดปุ่ม A"', en: '"Input": drag out "on button A pressed"' },
@@ -556,6 +607,7 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: MEDIUM,
       after: 5,
+      preview: ventSteps(),
       answer: [
         { th: '"เมื่อเริ่มต้น": ใส่ "เซอร์โว" ขา P10 หมุนไป 0 องศา', en: '"on start": "servo" pin P10 to 0 degrees' },
         { th: '"วนซ้ำตลอดไป": ใส่ "ถ้า" (แบบธรรมดา) เงื่อนไข "BME280" อุณหภูมิ > 32', en: '"forever": a plain "if" with "BME280" temperature > 32' },
@@ -613,6 +665,7 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: HARD,
       after: 8,
+      preview: counterSteps(),
       answer: [
         { th: 'หมวด "ตัวแปร": กด "สร้างตัวแปร..." ตั้งชื่อ count', en: '"Variables": press "Create variable..." and name it count' },
         { th: '"เมื่อเริ่มต้น": ใส่ "เริ่มต้นจอ OLED"', en: '"on start": add "initialize OLED"' },

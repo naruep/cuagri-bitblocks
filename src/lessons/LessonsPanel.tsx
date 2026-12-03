@@ -46,7 +46,7 @@ const T = {
     checking: 'กำลังตรวจ…', pass: 'ผ่านทุกข้อ! ยอดเยี่ยม',
     score: (n: number, ok: number, all: number) => `ตรวจครั้งที่ ${n} · ผ่าน ${ok} จาก ${all} ข้อ`,
     notYet: 'ยังไม่ครบ ลองแก้บล็อกแล้วตรวจอีกครั้ง', err: 'เกิดข้อผิดพลาด', nextLesson: 'บทถัดไป', done: 'ผ่านแล้ว', lesson: 'บทที่',
-    lessons: 'บทเรียน', practice: 'ฝึกเอง', level: 'ระดับ', after: 'ทำหลังเรียนบทที่', startPractice: 'เริ่มทำโจทย์',
+    lessons: 'บทเรียน', practice: 'ฝึกเอง', items: 'ข้อ', level: 'ระดับ', after: 'ทำหลังเรียนบทที่', startPractice: 'เริ่มทำโจทย์',
     practiceSteps: ['ต่อเซนเซอร์', 'เขียนบล็อกเอง', 'ตรวจงาน'],
     p2: 'กด "เริ่มทำโจทย์" ด้านบนเพื่อเปิดพื้นที่ว่าง แล้วต่อบล็อกเองทั้งหมด ลองรันในตัวจำลองได้ตลอด',
     confirmEmpty: 'เริ่มทำโจทย์จะลบบล็อกปัจจุบันทั้งหมด ต้องการต่อหรือไม่?', moreHint: 'ยังติดอยู่? คำแนะนำเพิ่ม', nextPractice: 'โจทย์ถัดไป',
@@ -65,7 +65,7 @@ const T = {
     checking: 'Checking…', pass: 'All checks passed! Great job',
     score: (n: number, ok: number, all: number) => `Check #${n} · ${ok} of ${all} passed`,
     notYet: 'Not yet. Adjust your blocks and check again.', err: 'Error', nextLesson: 'Next lesson', done: 'Done', lesson: 'Lesson',
-    lessons: 'Lessons', practice: 'Practice', level: 'Level', after: 'Try after lesson', startPractice: 'Start challenge',
+    lessons: 'Lessons', practice: 'Practice', items: 'tasks', level: 'Level', after: 'Try after lesson', startPractice: 'Start challenge',
     practiceSteps: ['Sensors', 'Build it yourself', 'Check'],
     p2: 'Press "Start challenge" above for an empty workspace, then build the whole program yourself. Run it in the simulator any time',
     confirmEmpty: 'Starting the challenge removes all your current blocks. Continue?', moreHint: 'Still stuck? One more hint', nextPractice: 'Next challenge',
@@ -125,12 +125,22 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   // an old result must not look like the verdict on blocks that have changed since
   useEffect(clearResult, [simCode]);
 
-  const pick = (l: Lesson) => {
+  const pick = (l: Lesson, at = 0) => {
     setId(l.id);
-    setStep(0);
+    setStep(at);
     clearResult();
     setHints(0);
   };
+
+  /** where the other tab was left, so that a look at it and back does not lose the step */
+  const left = useRef<{ lessons?: { id: string; step: number }; practice?: { id: string; step: number } }>({});
+  const showGroup = (toPractice: boolean) => {
+    if (toPractice === !!practice) return;
+    left.current[practice ? 'practice' : 'lessons'] = { id, step };
+    const back = left.current[toPractice ? 'practice' : 'lessons'];
+    pick((back && lessonById(back.id)) || (toPractice ? CHALLENGES : LESSONS)[0], back?.step ?? 0);
+  };
+  const doneCount = LESSONS.filter((l) => done.includes(l.id)).length;
 
   const check = async () => {
     const run = ++runRef.current;
@@ -259,23 +269,25 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
 
   return (
     <div className="panel lessons">
-      <div className="strip-label">{t.lessons}</div>
-      <nav className="lesson-strip" aria-label={t.lessons}>
-        {LESSONS.map((l, k) => (
-          <button key={l.id} className={`lnum ${l.id === id ? 'on' : ''} ${done.includes(l.id) ? 'done' : ''}`} onClick={() => pick(l)}
-            title={stripNumber(l.title[lang])} aria-label={`${t.lesson} ${k + 1}: ${stripNumber(l.title[lang])}${done.includes(l.id) ? ` (${t.done})` : ''}`} aria-current={l.id === id}>
-            {done.includes(l.id) ? '✓' : k + 1}
-          </button>
-        ))}
-      </nav>
-      <div className="strip-label">{t.practice}</div>
-      <nav className="lesson-strip practice" aria-label={t.practice}>
-        {CHALLENGES.map((l, k) => (
-          <button key={l.id} className={`lnum ${l.id === id ? 'on' : ''}`} onClick={() => pick(l)}
-            title={l.title[lang]} aria-label={`${t.practice} ${k + 1}: ${l.title[lang]}`} aria-current={l.id === id}>
-            {k + 1}
-          </button>
-        ))}
+      <div className="lesson-tabs" role="group" aria-label={`${t.lessons} / ${t.practice}`}>
+        <button className={practice ? '' : 'on'} aria-pressed={!practice} onClick={() => showGroup(false)}>
+          {t.lessons} <span className="count">{doneCount}/{LESSONS.length}</span>
+        </button>
+        <button className={practice ? 'on' : ''} aria-pressed={!!practice} onClick={() => showGroup(true)}>
+          {t.practice} <span className="count">{CHALLENGES.length} {t.items}</span>
+        </button>
+      </div>
+      <nav className="lesson-strip" aria-label={practice ? t.practice : t.lessons}>
+        {group.map((l, k) => {
+          const passedBefore = !practice && done.includes(l.id);
+          const name = practice ? l.title[lang] : stripNumber(l.title[lang]);
+          return (
+            <button key={l.id} className={`lnum ${l.id === id ? 'on' : ''} ${passedBefore ? 'done' : ''}`} onClick={() => pick(l)}
+              title={name} aria-label={`${practice ? t.practice : t.lesson} ${k + 1}: ${name}${passedBefore ? ` (${t.done})` : ''}`} aria-current={l.id === id}>
+              {passedBefore ? '✓' : k + 1}
+            </button>
+          );
+        })}
       </nav>
 
       <h3 className="lesson-title">{practice ? t.practice : t.lesson} {idx + 1} · {stripNumber(lesson.title[lang])}</h3>
@@ -333,15 +345,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
                 {hints === 3 && (
                   <>
                     <p><strong>{t.answer}</strong></p>
-                    {practice.preview ? (
-                      <AnswerSteps key={lesson.id} lang={lang} states={practice.preview} renderText={(k) => <Rich text={practice.answer[k][lang]} />} />
-                    ) : (
-                      <ol className="cstep">
-                        {practice.answer.map((a, k) => (
-                          <li key={k}><span className="cnum">{k + 1}</span><span><Rich text={a[lang]} /></span></li>
-                        ))}
-                      </ol>
-                    )}
+                    <AnswerSteps key={lesson.id} lang={lang} states={practice.preview} renderText={(k) => <Rich text={practice.answer[k][lang]} />} />
                   </>
                 )}
               </>
