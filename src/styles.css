@@ -234,8 +234,8 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .drawer-body { padding-top: 0; }
 .drawer .panel { overflow: visible; }
 .drawer-close { display: none; }
-/* sensor guide opened from a lesson: the way back stays above the scrolling area */
-.backbar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin: 8px 10px; text-align: left; font-weight: 600; border-color: var(--terq); background: color-mix(in srgb, var(--terq) 14%, var(--panel)); }
+/* sensor guide opened from a lesson: the way back sits in the header, right after the title (away from ✕) */
+.backbtn { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; white-space: nowrap; font-size: 13px; font-weight: 600; border-color: var(--terq); background: color-mix(in srgb, var(--terq) 14%, var(--panel)); }
 .tobuild { justify-content: center; width: 100%; }
 
 .bottombar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); flex-shrink: 0; position: relative; z-index: 300; }

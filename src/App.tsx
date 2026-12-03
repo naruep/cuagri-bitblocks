@@ -343,14 +343,14 @@ export default function App() {
           <aside className="dock dock-right" aria-label={drawer}>
             <div className="drawer-head">
               <strong>{drawer === 'lessons' ? t('tabLessons') : t('tabWiring')}</strong>
+              {drawer === 'wiring' && backLesson && (
+                <button className="backbtn" onClick={() => setDrawer('lessons')} title={backLesson.title[lang].replace(/^\d+\.\s*/, '')}>
+                  <span aria-hidden>‹</span>
+                  <span>{t('backToLesson')} {LESSONS.indexOf(backLesson) + 1}</span>
+                </button>
+              )}
               <button className="icon-btn" onClick={() => setDrawer(null)} aria-label={t('close')}>✕</button>
             </div>
-            {drawer === 'wiring' && backLesson && (
-              <button className="backbar" onClick={() => setDrawer('lessons')}>
-                <span aria-hidden>‹</span>
-                <span>{t('backToLesson')} {LESSONS.indexOf(backLesson) + 1} · {backLesson.title[lang].replace(/^\d+\.\s*/, '')}</span>
-              </button>
-            )}
             {/* keyed so each panel has its own scroll position */}
             <div className="drawer-body" key={drawer}>
               {drawer === 'lessons' && (
