@@ -125,3 +125,11 @@ export const MODULES: ModuleDef[] = [
 ];
 
 export const moduleById = (id: ModuleId) => MODULES.find((m) => m.id === id)!;
+
+/** a one-port S/V/G module drawn on the pin the program really uses (when its blocks agree on one pin) */
+export const onProgramPin = (m: ModuleDef, pins: { module: string; pin: string }[]): ModuleDef => {
+  if (m.kind !== 'gvs' || m.ports.length !== 1) return m;
+  const used = [...new Set(pins.filter((p) => m.blocks.includes(p.module)).map((p) => p.pin))];
+  if (used.length !== 1 || used[0] === m.ports[0]) return m;
+  return { ...m, ports: used, steps: [m.steps[0], GVS_PLUG(used[0]), m.steps[2]] };
+};

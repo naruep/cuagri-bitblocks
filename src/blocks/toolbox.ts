@@ -3,12 +3,17 @@ import { CAT, catCss, type CatId } from './categories';
 
 const n = (v: number) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const s = (v: string) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
-const blk = (type: string, inputs?: Record<string, unknown>) => ({ kind: 'block', type, ...(inputs ? { inputs } : {}) });
+const blk = (type: string, inputs?: Record<string, unknown>, fields?: Record<string, unknown>) =>
+  ({ kind: 'block', type, ...(inputs ? { inputs } : {}), ...(fields ? { fields } : {}) });
+/** starting pin for parts the kit does not plug into P1 (must match src/wiring/modules.ts) */
+const PIN: Record<string, string> = { s_water: 'P2', s_pir: 'P10', o_servo: 'P10' };
+const pinned = (type: string, inputs?: Record<string, unknown>) => blk(type, inputs, PIN[type] ? { PIN: PIN[type] } : undefined);
 
 export interface BlockDef {
   kind: 'block';
   type: string;
   inputs?: Record<string, unknown>;
+  fields?: Record<string, unknown>;
   extraState?: unknown;
 }
 
@@ -40,12 +45,12 @@ export function makeToolbox(t: T) {
       ]),
       cat(t, 'input', 'catInput', [blk('mb_on_button')]),
       cat(t, 'music', 'catMusic', [blk('mb_beep', { F: n(262), D: n(200) })]),
-      cat(t, 'sensors', 'catSensors', ['s_soil', 's_water', 's_light', 's_noise', 's_dust', 's_sonar', 's_pir', 's_bme'].map((x) => blk(x))),
+      cat(t, 'sensors', 'catSensors', ['s_soil', 's_water', 's_light', 's_noise', 's_dust', 's_sonar', 's_pir', 's_bme'].map((x) => pinned(x))),
       cat(t, 'oled', 'catOled', [
         blk('o_oled_init'), blk('o_oled_clear'),
         blk('o_oled_string', { X: s('Soil:') }), blk('o_oled_number', { X: n(0) }), blk('o_oled_newline'),
       ]),
-      cat(t, 'servo', 'catServo', [blk('o_servo', { DEG: n(90) })]),
+      cat(t, 'servo', 'catServo', [pinned('o_servo', { DEG: n(90) })]),
       cat(t, 'loops', 'catLoops', [blk('controls_repeat_ext', { TIMES: n(4) }), { kind: 'block', type: 'controls_whileUntil' }]),
       cat(t, 'logic', 'catLogic', [
         { kind: 'block', type: 'controls_if' },

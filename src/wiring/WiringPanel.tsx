@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../i18n';
 import type { PinUse } from '../blocks/generator';
-import { MODULES, moduleById, type ModuleDef, type ModuleId } from './modules';
+import { MODULES, moduleById, onProgramPin, type ModuleDef, type ModuleId } from './modules';
 
 /* ------------------------------------------------------------------ *
  * Real IoT:bit layout (from the board photo): all user ports are on the bottom edge, in three groups
@@ -372,7 +372,7 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, onBu
   const [sel, setSel] = useState<ModuleId>(focus ?? plan[0]?.id ?? 'soil');
   const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
-  const mod = moduleById(sel);
+  const mod = onProgramPin(moduleById(sel), pins);
   const planIdx = plan.findIndex((m) => m.id === sel);
   const nextPart = planIdx >= 0 ? plan[planIdx + 1] : undefined;
 
@@ -446,7 +446,7 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, onBu
         </details>
       </section>
 
-      <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel)} />
+      <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel).map((m) => onProgramPin(m, pins))} />
       {wireLegend}
 
       <div className="stepbox">
