@@ -9,7 +9,7 @@ import { Sim } from './sim/runtime';
 import SimPanel from './sim/SimPanel';
 import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
-import { LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons/lessons';
+import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons/lessons';
 import type { ModuleId } from './wiring/modules';
 import { Icon } from './icons';
 import { buildMkcd } from './export/mkcd';
@@ -365,7 +365,9 @@ export default function App() {
               {drawer === 'wiring' && backLesson && (
                 <button className="backbtn" onClick={() => setDrawer('lessons')} title={backLesson.title[lang].replace(/^\d+\.\s*/, '')}>
                   <span aria-hidden>‹</span>
-                  <span>{t('backToLesson')} {LESSONS.indexOf(backLesson) + 1}</span>
+                  <span>{backLesson.practice
+                    ? `${t('backToPractice')} ${CHALLENGES.indexOf(backLesson) + 1}`
+                    : `${t('backToLesson')} ${LESSONS.indexOf(backLesson) + 1}`}</span>
                 </button>
               )}
               <button className="icon-btn sheet-toggle" onClick={() => setSheetFull((f) => !f)} aria-pressed={sheetFull}

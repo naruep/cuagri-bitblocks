@@ -1,7 +1,7 @@
 import { askConfirm } from '../dialog';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
-import { LESSONS, loadLessonState, saveLessonState, type Lesson } from './lessons';
+import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons';
 import { runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
@@ -16,6 +16,7 @@ const CAT_RULES: [RegExp, CatId][] = [
   [/เงื่อนไข|logic|ถ้า|^และ$|if|and|เปรียบเทียบ|compare/i, 'logic'],
   [/ปุ่ม|อินพุต|button|input/i, 'input'],
   [/ขั้นสูง|advanced/i, 'advanced'],
+  [/ตัวแปร|variables|count|เปลี่ยนค่า/i, 'variables'],
 ];
 const catOf = (name: string): CatId => CAT_RULES.find(([re]) => re.test(name))?.[1] ?? 'basic';
 function Rich({ text }: { text: string }) {
@@ -42,6 +43,10 @@ const T = {
     next: 'ถัดไป', help: 'ต้องการคำแนะนำ?', hintLabel: 'คำแนะนำ', solution: 'ยังไม่เข้าใจ? ดูเฉลย',
     confirmLoad: 'โหลดบล็อกตั้งต้นจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?', confirmSol: 'โหลดเฉลยจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?',
     pass: 'ผ่านทุกข้อ! ยอดเยี่ยม', notYet: 'ยังไม่ครบ ลองแก้บล็อกแล้วตรวจอีกครั้ง', err: 'เกิดข้อผิดพลาด', nextLesson: 'บทถัดไป', done: 'ผ่านแล้ว', lesson: 'บทที่',
+    lessons: 'บทเรียน', practice: 'ฝึกเอง', level: 'ระดับ', after: 'ทำหลังเรียนบทที่', startPractice: 'เริ่มทำโจทย์',
+    practiceSteps: ['ต่อเซนเซอร์', 'เขียนบล็อกเอง', 'ตรวจงาน'],
+    p2: 'กด "เริ่มทำโจทย์" ด้านบนเพื่อเปิดพื้นที่ว่าง แล้วต่อบล็อกเองทั้งหมด ลองรันในตัวจำลองได้ตลอด',
+    confirmEmpty: 'เริ่มทำโจทย์จะลบบล็อกปัจจุบันทั้งหมด ต้องการต่อหรือไม่?', moreHint: 'ยังติดอยู่? คำแนะนำเพิ่ม', nextPractice: 'โจทย์ถัดไป',
   },
   en: {
     goal: 'Goal', parts: 'Parts',
@@ -54,6 +59,10 @@ const T = {
     next: 'Next', help: 'Need help?', hintLabel: 'Hint', solution: 'Still stuck? Show solution',
     confirmLoad: 'Loading the starter replaces your current blocks. Continue?', confirmSol: 'Loading the solution replaces your current blocks. Continue?',
     pass: 'All checks passed! Great job', notYet: 'Not yet. Adjust your blocks and check again.', err: 'Error', nextLesson: 'Next lesson', done: 'Done', lesson: 'Lesson',
+    lessons: 'Lessons', practice: 'Practice', level: 'Level', after: 'Try after lesson', startPractice: 'Start challenge',
+    practiceSteps: ['Sensors', 'Build it yourself', 'Check'],
+    p2: 'Press "Start challenge" above for an empty workspace, then build the whole program yourself. Run it in the simulator any time',
+    confirmEmpty: 'Starting the challenge removes all your current blocks. Continue?', moreHint: 'Still stuck? One more hint', nextPractice: 'Next challenge',
   },
 } as const;
 
@@ -84,11 +93,17 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   const [id, setId] = useState(init.id);
   const [step, setStep] = useState(init.step);
   const [res, setRes] = useState<CheckResult | null>(null);
-  const [showHint, setShowHint] = useState(false);
+  /** 0 = closed, 1 = hint, 2 = second hint (challenges only) */
+  const [hints, setHints] = useState(0);
   const [done, setDone] = useState<string[]>(loadDone);
-  const lesson: Lesson = LESSONS.find((l) => l.id === id) ?? LESSONS[0];
-  const idx = LESSONS.indexOf(lesson);
-  const nextLesson = LESSONS[idx + 1];
+  const lesson: Lesson = lessonById(id) ?? LESSONS[0];
+  const practice = lesson.practice;
+  const group = practice ? CHALLENGES : LESSONS;
+  const idx = group.indexOf(lesson);
+  const nextLesson = group[idx + 1];
+  // challenges have no separate "test" step: testing is part of building
+  const stepIds = practice ? [0, 1, 3] : [0, 1, 2, 3];
+  const stepLabels: readonly string[] = practice ? t.practiceSteps : t.steps;
 
   useEffect(() => saveLessonState(id, step), [id, step]);
 
@@ -96,13 +111,14 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
     setId(l.id);
     setStep(0);
     setRes(null);
-    setShowHint(false);
+    setHints(0);
   };
 
   const check = async () => {
     const r = await runLessonChecks(lesson, simCode);
     setRes(r);
-    if (r.results.every(Boolean) && !r.error) {
+    // challenge passes are not remembered: classroom computers are shared
+    if (!practice && r.results.every(Boolean) && !r.error) {
       const next = [...new Set([...done, lesson.id])];
       setDone(next);
       try {
@@ -117,7 +133,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   // a plain function returning JSX (not a nested component): a nested component is a new type on every render,
   // so React would replace the button each time and swallow clicks while the simulator keeps re-rendering the app
   const startLesson = () => {
-    void askConfirm('replace', t.confirmLoad).then((ok) => {
+    void askConfirm('replace', practice ? t.confirmEmpty : t.confirmLoad).then((ok) => {
       if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(1); }
     });
   };
@@ -142,6 +158,17 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
           </>
         );
       case 1:
+        if (practice) {
+          return (
+            <>
+              <p><Rich text={t.p2} /></p>
+              <div className="row">
+                <button className="primary" onClick={() => { onTest(); }} disabled={!simCode}>▶ {t.s3btn}</button>
+                {nextBtn(3)}
+              </div>
+            </>
+          );
+        }
         return (
           <>
             <p><Rich text={t.s2} /></p>
@@ -187,7 +214,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
               <div className="okbox cheer">
                 <strong>🎉 {t.pass}</strong>
                 {nextLesson && (
-                  <button className="primary" onClick={() => pick(nextLesson)}>{t.nextLesson}: {stripNumber(nextLesson.title[lang])} →</button>
+                  <button className="primary" onClick={() => pick(nextLesson)}>{practice ? t.nextPractice : t.nextLesson}: {stripNumber(nextLesson.title[lang])} →</button>
                 )}
               </div>
             )}
@@ -198,7 +225,8 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
 
   return (
     <div className="panel lessons">
-      <nav className="lesson-strip" aria-label={t.lesson}>
+      <div className="strip-label">{t.lessons}</div>
+      <nav className="lesson-strip" aria-label={t.lessons}>
         {LESSONS.map((l, k) => (
           <button key={l.id} className={`lnum ${l.id === id ? 'on' : ''} ${done.includes(l.id) ? 'done' : ''}`} onClick={() => pick(l)}
             title={stripNumber(l.title[lang])} aria-label={`${t.lesson} ${k + 1}: ${stripNumber(l.title[lang])}${done.includes(l.id) ? ` (${t.done})` : ''}`} aria-current={l.id === id}>
@@ -206,8 +234,18 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
           </button>
         ))}
       </nav>
+      <div className="strip-label">{t.practice}</div>
+      <nav className="lesson-strip practice" aria-label={t.practice}>
+        {CHALLENGES.map((l, k) => (
+          <button key={l.id} className={`lnum ${l.id === id ? 'on' : ''}`} onClick={() => pick(l)}
+            title={l.title[lang]} aria-label={`${t.practice} ${k + 1}: ${l.title[lang]}`} aria-current={l.id === id}>
+            {k + 1}
+          </button>
+        ))}
+      </nav>
 
-      <h3 className="lesson-title">{t.lesson} {idx + 1} · {stripNumber(lesson.title[lang])}</h3>
+      <h3 className="lesson-title">{practice ? t.practice : t.lesson} {idx + 1} · {stripNumber(lesson.title[lang])}</h3>
+      {practice && <div className="muted small">{t.level}: {practice.level[lang]} · {t.after} {practice.after}</div>}
 
       <div className="goal-box">
         <div><strong>🎯 {t.goal}</strong></div>
@@ -229,15 +267,15 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
       </div>
 
       <ol className="steps4">
-        {t.steps.map((label, i) => (
-          <li key={label} className={`s4 ${step === i ? 'active' : ''} ${i < step ? 'past' : ''}`}>
+        {stepIds.map((i, n) => (
+          <li key={i} className={`s4 ${step === i ? 'active' : ''} ${i < step ? 'past' : ''}`}>
             <div className="s4-row">
               <button className="s4-head" onClick={() => setStep(i)} aria-expanded={step === i}>
-                <span className="s4-num">{i < step ? '✓' : i + 1}</span>
-                <span className="s4-label">{label}</span>
+                <span className="s4-num">{i < step ? '✓' : n + 1}</span>
+                <span className="s4-label">{stepLabels[n]}</span>
               </button>
               {i === 1 && step === 1 && (
-                <button className="primary s4-go" onClick={startLesson}>🧩 {t.s2btn}</button>
+                <button className="primary s4-go" onClick={startLesson}>🧩 {practice ? t.startPractice : t.s2btn}</button>
               )}
             </div>
             {step === i && <div className="s4-body">{body(i)}</div>}
@@ -246,11 +284,17 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
       </ol>
 
       <div className="help">
-        <button className="linkbtn" onClick={() => setShowHint((h) => !h)} aria-expanded={showHint}>💡 {t.help}</button>
-        {showHint && (
+        <button className="linkbtn" onClick={() => setHints((h) => (h ? 0 : 1))} aria-expanded={hints > 0}>💡 {t.help}</button>
+        {hints > 0 && (
           <div className="hint-box">
-            <p><strong>{t.hintLabel}:</strong> {lesson.hint[lang]}</p>
-            <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>{t.solution}</button>
+            <p><strong>{t.hintLabel}:</strong> <Rich text={lesson.hint[lang]} /></p>
+            {practice ? (
+              hints > 1
+                ? <p><strong>{t.hintLabel} 2:</strong> <Rich text={practice.hint2[lang]} /></p>
+                : <button className="linkbtn" onClick={() => setHints(2)}>{t.moreHint}</button>
+            ) : (
+              <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>{t.solution}</button>
+            )}
           </div>
         )}
       </div>

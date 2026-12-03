@@ -55,7 +55,8 @@ export function makeToolbox(t: T) {
       cat(t, 'logic', 'catLogic', [
         { kind: 'block', type: 'controls_if' },
         { kind: 'block', type: 'controls_if', extraState: { hasElse: true } },
-        { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' },
+        // like MakeCode (0 = 0): students type the threshold without fetching a number block
+        blk('logic_compare', { A: n(0), B: n(0) }), { kind: 'block', type: 'logic_operation' },
         { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' },
       ]),
       { kind: 'category', name: t('catVariables'), colour: CAT.variables, cssConfig: catCss('variables'), custom: 'CUAGRI_VARIABLES' },

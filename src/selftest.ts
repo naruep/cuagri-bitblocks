@@ -2,15 +2,15 @@ import * as Blockly from 'blockly';
 import { makeT } from './i18n';
 import { registerKitBlocks } from './blocks/kit';
 import { generateCode } from './blocks/generator';
-import { LESSONS } from './lessons/lessons';
+import { CHALLENGES, LESSONS } from './lessons/lessons';
 import { runLessonChecks } from './lessons/runner';
 
-/** Open the app with ?selftest to verify every lesson: solution must pass all checks, starter must not. */
+/** Open the app with ?selftest to verify every lesson and challenge: solution must pass all checks, starter must not. */
 export async function selfTest() {
   registerKitBlocks(makeT('en'));
   const rows: string[] = [];
   let failed = 0;
-  for (const l of LESSONS) {
+  for (const l of [...LESSONS, ...CHALLENGES]) {
     const run = async (json: object) => {
       const ws = new Blockly.Workspace();
       try {

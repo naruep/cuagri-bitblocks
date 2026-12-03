@@ -21,6 +21,8 @@ export interface Lesson {
   checks: L10n[];
   /** drives the simulator and returns one boolean per check */
   plan: (sim: Sim) => Promise<boolean[]>;
+  /** set on self-practice challenges only: no build recipe, no solution button, passes are not remembered */
+  practice?: { level: L10n; after: number; hint2: L10n };
 }
 
 /* ---------- tiny builders for Blockly serialization JSON ---------- */
@@ -334,7 +336,233 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
-export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
+/* ---------- self-practice challenges ---------- */
+const EASY = { th: 'ง่าย', en: 'Easy' };
+const MEDIUM = { th: 'กลาง', en: 'Medium' };
+const HARD = { th: 'ยาก', en: 'Hard' };
+const showIcon = (icon: string): B => ({ type: 'mb_show_icon', fields: { ICON: icon } });
+const clearLeds = (): B => ({ type: 'mb_clear' });
+const varField = { VAR: { id: 'v_count' } };
+const ledsOn = (s: Sim) => s.state.leds.some((row) => row.some(Boolean));
+
+/** Different from the lessons: students start from an empty workspace and build the whole program.
+ *  The solutions are only used by ?selftest. */
+export const CHALLENGES: Lesson[] = [
+  {
+    id: 'night-light',
+    title: { th: 'ไฟกลางคืน', en: 'Night light' },
+    goal: {
+      th: 'เมื่อมืด (ความเข้มแสงต่ำกว่า 30) ให้จอ LED ของ micro:bit แสดงไอคอน เมื่อสว่างให้จอดับ',
+      en: 'When it is dark (light below 30) show an icon on the micro:bit LEDs. When it is bright, turn the screen off.',
+    },
+    hint: { th: 'ต้องตรวจแสงซ้ำตลอดเวลา และต้องบอกว่าทั้งตอนมืดและตอนสว่างให้จอทำอะไร', en: 'Keep checking the light, and say what the screen does both when dark and when bright.' },
+    build: [],
+    parts: ['light'],
+    starter: ws(),
+    solution: ws(forever([ifThen(cmp('LT', sensor('s_light', 'P1'), 30), [showIcon('Heart')], [clearLeds()]), pause(200)])),
+    checks: [
+      { th: 'สว่าง (80): จอ LED ดับ', en: 'Bright (80): LEDs off' },
+      { th: 'มืด (20): จอ LED ติด', en: 'Dark (20): LEDs on' },
+      { th: 'กลับมาสว่าง (40): จอ LED ดับอีกครั้ง', en: 'Bright again (40): LEDs off again' },
+    ],
+    plan: async (s) => {
+      s.setSensor('light', 80);
+      await s.advance(3000);
+      const a = !ledsOn(s);
+      s.setSensor('light', 20);
+      await s.advance(3000);
+      const b = ledsOn(s);
+      s.setSensor('light', 40);
+      await s.advance(6000);
+      return [a, b, !ledsOn(s)];
+    },
+    practice: {
+      level: EASY,
+      after: 3,
+      hint2: {
+        th: 'ใน "วนซ้ำตลอดไป": "ถ้า ... ไม่เช่นนั้น" ความเข้มแสง < 30 → "แสดงไอคอน" ไม่เช่นนั้น → "ล้างหน้าจอ LED"',
+        en: 'In "forever": an "if ... else" with light < 30 → "show icon", else → "clear LED screen".',
+      },
+    },
+  },
+  {
+    id: 'sound-watch',
+    title: { th: 'เฝ้าเสียง', en: 'Noise watch' },
+    goal: {
+      th: 'แสดงระดับเสียงบนจอ OLED ตลอดเวลา และเมื่อดังเกิน 70 dB ให้ส่งเสียงเตือน',
+      en: 'Keep showing the noise level on the OLED, and play a warning tone when it is above 70 dB.',
+    },
+    hint: { th: 'คิดถึงบทที่ 3: แสดงค่าก่อน แล้วตรวจเงื่อนไข คราวนี้เตือนเมื่อค่า "สูง" ไม่ใช่ต่ำ', en: 'Think of lesson 3: show the value, then test it. This time warn when the value is high, not low.' },
+    build: [],
+    parts: ['oled', 'noise'],
+    starter: ws(),
+    solution: ws(
+      onStart([oledInit()]),
+      forever([oledClear(), oledStr('Noise:'), oledNum(sensor('s_noise', 'P1')), ifThen(cmp('GT', sensor('s_noise', 'P1'), 70), [beep()]), pause(500)]),
+    ),
+    checks: [
+      { th: 'เงียบ (45 dB): ไม่มีเสียงเตือน', en: 'Quiet (45 dB): no warning' },
+      { th: 'ดัง (85 dB): มีเสียงเตือน', en: 'Loud (85 dB): warning sound' },
+      { th: 'จอ OLED แสดงระดับเสียงตามจริง', en: 'The OLED shows the current noise level' },
+    ],
+    plan: async (s) => {
+      s.setSensor('noise', 45);
+      await s.advance(2500);
+      const quiet = s.state.beeps === 0;
+      const shown = oledShows(s, 45);
+      s.setSensor('noise', 85);
+      await s.advance(2500);
+      return [quiet, s.state.beeps > 0, shown && oledShows(s, 85)];
+    },
+    practice: {
+      level: EASY,
+      after: 4,
+      hint2: {
+        th: '"เมื่อเริ่มต้น": เริ่มต้นจอ OLED · "วนซ้ำตลอดไป": "ล้างจอ OLED" → "OLED แสดงตัวเลข" ระดับเสียง → "ถ้า" ระดับเสียง > 70 ส่งเสียง → "หยุดรอ"',
+        en: '"on start": initialize OLED · "forever": "clear OLED" → "OLED show number" noise → "if" noise > 70 play tone → "pause".',
+      },
+    },
+  },
+  {
+    id: 'button-values',
+    title: { th: 'ปุ่มเลือกดูค่า', en: 'Pick a reading with buttons' },
+    goal: {
+      th: 'กดปุ่ม A ให้จอ OLED แสดงความชื้นดิน กดปุ่ม B ให้แสดงอุณหภูมิ (จอแสดงเฉพาะค่าที่เลือก)',
+      en: 'Button A shows soil moisture on the OLED, button B shows temperature (only the chosen value is on screen).',
+    },
+    hint: { th: 'ใช้บล็อก "เมื่อกดปุ่ม" สองอัน และอย่าลืมล้างค่าเก่าออกจากจอก่อนแสดงค่าใหม่', en: 'Use two "on button pressed" blocks, and remove the old value before showing the new one.' },
+    build: [],
+    parts: ['oled', 'soil', 'bme280'],
+    starter: ws(),
+    solution: ws(
+      onStart([oledInit()]),
+      hat('mb_on_button', 140, [oledClear(), oledStr('Soil:'), oledNum(SOIL())], { BTN: 'A' }),
+      hat('mb_on_button', 300, [oledClear(), oledStr('Temp:'), oledNum(bme('temperature_C'))], { BTN: 'B' }),
+    ),
+    checks: [
+      { th: 'กด A: แสดงความชื้นดินอย่างเดียว', en: 'A: shows soil moisture only' },
+      { th: 'กด B: แสดงอุณหภูมิอย่างเดียว', en: 'B: shows temperature only' },
+      { th: 'ค่าดินเปลี่ยนแล้วกด A อีกครั้ง: แสดงค่าใหม่', en: 'Soil changes, press A again: shows the new value' },
+    ],
+    plan: async (s) => {
+      s.setSensor('soil', 42);
+      s.setSensor('temperature', 31);
+      await s.advance(500);
+      s.pressButton('A');
+      await s.advance(1500);
+      const a = oledShows(s, 42) && !oledShows(s, 31);
+      s.pressButton('B');
+      await s.advance(1500);
+      const b = oledShows(s, 31) && !oledShows(s, 42);
+      s.setSensor('soil', 77);
+      s.pressButton('A');
+      await s.advance(1500);
+      return [a, b, oledShows(s, 77) && !oledShows(s, 31)];
+    },
+    practice: {
+      level: MEDIUM,
+      after: 4,
+      hint2: {
+        th: 'ใน "เมื่อกดปุ่ม A": "ล้างจอ OLED" → "OLED แสดงตัวเลข" ความชื้นดิน · ใน "เมื่อกดปุ่ม B" ทำแบบเดียวกันกับ "BME280" อุณหภูมิ',
+        en: 'In "on button A pressed": "clear OLED" → "OLED show number" soil moisture · do the same in "on button B pressed" with "BME280" temperature.',
+      },
+    },
+  },
+  {
+    id: 'vent-two',
+    title: { th: 'ช่องลมสองเกณฑ์', en: 'Vent with two thresholds' },
+    goal: {
+      th: 'อุณหภูมิสูงกว่า 32 °C ให้เปิดช่องลม (เซอร์โว P10 ที่ 90°) ต่ำกว่า 28 °C ให้ปิด (0°) ช่วง 28–32 °C ให้คงสถานะเดิม',
+      en: 'Above 32 °C open the vent (servo P10 at 90°), below 28 °C close it (0°). Between 28 and 32 °C leave it as it is.',
+    },
+    hint: { th: '"ถ้า ... ไม่เช่นนั้น" อันเดียวไม่พอ เพราะช่วงกลางต้องไม่สั่งเซอร์โวเลย', en: 'A single "if ... else" is not enough: in the middle range the servo gets no command at all.' },
+    build: [],
+    parts: ['bme280', 'servo'],
+    starter: ws(),
+    solution: ws(
+      onStart([servo(0)]),
+      forever([
+        ifThen(cmp('GT', bme('temperature_C'), 32), [servo(90)]),
+        ifThen(cmp('LT', bme('temperature_C'), 28), [servo(0)]),
+        pause(500),
+      ]),
+    ),
+    checks: [
+      { th: '25 °C: ช่องปิด (0°)', en: '25 °C: closed (0°)' },
+      { th: 'ร้อนขึ้นเป็น 35 °C: ช่องเปิด (90°)', en: 'Warms to 35 °C: opens (90°)' },
+      { th: 'ลดลงมา 30 °C: ยังเปิดอยู่', en: 'Cools to 30 °C: stays open' },
+      { th: 'ลดลงเป็น 26 °C: ช่องปิด', en: 'Cools to 26 °C: closes' },
+      { th: 'ขึ้นมา 30 °C: ยังปิดอยู่', en: 'Warms to 30 °C: stays closed' },
+    ],
+    plan: async (s) => {
+      const at = async (temp: number, deg: number) => {
+        s.setSensor('temperature', temp);
+        await s.advance(1500);
+        return s.state.servos['P10'] === deg;
+      };
+      return [await at(25, 0), await at(35, 90), await at(30, 90), await at(26, 0), await at(30, 0)];
+    },
+    practice: {
+      level: MEDIUM,
+      after: 5,
+      hint2: {
+        th: 'ใช้ "ถ้า" สองอันแยกกัน: อุณหภูมิ > 32 → เซอร์โว 90 · อุณหภูมิ < 28 → เซอร์โว 0 และปิดช่องลมไว้ใน "เมื่อเริ่มต้น"',
+        en: 'Use two separate "if" blocks: temperature > 32 → servo 90 · temperature < 28 → servo 0. Close the vent in "on start".',
+      },
+    },
+  },
+  {
+    id: 'counter',
+    title: { th: 'นับการกดปุ่ม', en: 'Button counter' },
+    goal: {
+      th: 'กดปุ่ม A นับเพิ่มทีละ 1 กดปุ่ม B ล้างเป็น 0 และให้จอ OLED แสดงจำนวนปัจจุบัน',
+      en: 'Button A adds 1, button B resets to 0, and the OLED shows the current count.',
+    },
+    hint: { th: 'ต้องมีที่เก็บตัวเลขไว้จำจำนวน ลองดูหมวด "ตัวแปร" (ยังไม่เคยใช้ในบทเรียน)', en: 'You need somewhere to remember the number: look in "Variables" (not used in the lessons).' },
+    build: [],
+    parts: ['oled'],
+    starter: ws(),
+    solution: {
+      ...ws(
+        onStart([oledInit()]),
+        hat('mb_on_button', 140, [{ type: 'math_change', fields: varField, inputs: { DELTA: num(1) } }], { BTN: 'A' }),
+        hat('mb_on_button', 260, [{ type: 'variables_set', fields: varField, inputs: { VALUE: num(0) } }], { BTN: 'B' }),
+        forever([oledClear(), oledStr('Count:'), oledNum({ type: 'variables_get', fields: varField }), pause(200)], 380),
+      ),
+      variables: [{ name: 'count', id: 'v_count' }],
+    },
+    checks: [
+      { th: 'กด A 3 ครั้ง: จอแสดง 3', en: 'Press A 3 times: shows 3' },
+      { th: 'กด B: จอแสดง 0', en: 'Press B: shows 0' },
+      { th: 'กด A อีก 1 ครั้ง: จอแสดง 1', en: 'Press A once more: shows 1' },
+    ],
+    plan: async (s) => {
+      const press = async (btn: 'A' | 'B') => {
+        s.pressButton(btn);
+        await s.advance(1500);
+      };
+      await s.advance(500);
+      await press('A');
+      await press('A');
+      await press('A');
+      const a = oledShows(s, 3) && !oledShows(s, 2);
+      await press('B');
+      const b = oledShows(s, 0) && !oledShows(s, 3);
+      await press('A');
+      return [a, b, oledShows(s, 1) && !oledShows(s, 0)];
+    },
+    practice: {
+      level: HARD,
+      after: 8,
+      hint2: {
+        th: 'สร้างตัวแปรชื่อ count · ปุ่ม A: "เปลี่ยนค่า count เป็น 1" (หมายถึงเพิ่มขึ้น 1) · ปุ่ม B: "กำหนด count จนถึง 0" · แล้วแสดง count บนจอ',
+        en: 'Create a variable named count · button A: "change count by 1" · button B: "set count to 0" · then show count on the OLED.',
+      },
+    },
+  },
+];
+
+export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? CHALLENGES.find((l) => l.id === id);
 
 /** where the student is (lesson + step 0..3). Kept in storage because the lessons panel unmounts
  *  while the sensor guide is shown in the same dock. */

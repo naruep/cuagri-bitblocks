@@ -363,6 +363,8 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .lnum { width: 38px; height: 38px; padding: 0; border-radius: 50%; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .lnum.done { border-color: var(--terq); color: var(--terq); }
 .lnum.on { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); transform: scale(1.08); }
+.strip-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: -6px; }
+.lesson-strip.practice .lnum { border-radius: 10px; }
 .lesson-title { font-size: 17px; line-height: 1.3; }
 .goal-box { border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--terq) 14%, var(--panel)); border: 1px solid color-mix(in srgb, var(--terq) 45%, var(--line)); display: flex; flex-direction: column; gap: 6px; }
 .goal-box p { margin: 0; font-size: 15px; line-height: 1.5; }
