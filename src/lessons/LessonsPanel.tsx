@@ -220,7 +220,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
                 <button key={p} className="part" onClick={() => onWiring(p, lesson.parts)} title={t.s1btn}>
                   <span className="ico" aria-hidden>{m.icon}</span>
                   <span className="pname">{m.name[lang]}</span>
-                  {m.kind !== 'onboard' && <span className="port">{m.kind === 'iic' ? 'IIC' : m.ports.join('+')}</span>}
+                  {m.kind !== 'onboard' && <span className="port">{m.kind === 'iic' ? 'IIC' : lesson.pins?.[p] ?? m.ports.join('+')}</span>}
                 </button>
               );
             })}

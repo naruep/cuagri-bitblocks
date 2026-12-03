@@ -14,6 +14,8 @@ export interface Lesson {
   /** ordered recipe for the build step, assuming the starter blocks are loaded */
   build: L10n[];
   parts: ModuleId[];
+  /** ports this lesson uses instead of a part's usual one */
+  pins?: Partial<Record<ModuleId, string>>;
   starter: object;
   solution: object;
   checks: L10n[];
@@ -287,7 +289,8 @@ export const LESSONS: Lesson[] = [
     },
     hint: { th: 'ใส่บล็อกเชื่อมต่อใน "เมื่อเริ่มต้น" ส่วน "วนซ้ำ" ให้แสดงค่าบนจอ แล้ว "ส่งข้อมูล" ก่อน "หยุดรอ 5000"', en: 'Put the connect blocks in on start; in forever show the values, then upload before "pause 5000".' },
     build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เริ่มต้นจอ OLED\" ใน \"เมื่อเริ่มต้น\" และใน \"วนซ้ำ\" มีข้อความบนจอ 4 บรรทัด กับ \"หยุดรอ 5000\")", en: "Load the starter (\"initialize OLED\" on start; forever has 4 text lines for the OLED and \"pause 5000\")" }, { th: "หมวด \"ขั้นสูง\" → \"IoT (จำลอง)\": ลาก \"เชื่อมต่อ WiFi\" ต่อใต้ \"เริ่มต้นจอ OLED\"", en: "\"Advanced\" → \"IoT (simulated)\": drag \"connect WiFi\" under \"initialize OLED\"" }, { th: "ลาก \"เชื่อมต่อ SmartIoT\" ต่อใต้ \"เชื่อมต่อ WiFi\"", en: "Drag \"connect SmartIoT\" under \"connect WiFi\"" }, { th: "หมวด \"เซนเซอร์\": ใส่ช่องตัวเลขบนจอตามป้าย Soil: = ความชื้นดิน, Temp: = BME280 อุณหภูมิ, Humid: = BME280 ความชื้นอากาศ, Light: = ความเข้มแสง แล้วเปลี่ยนขาเป็น P2 (P1 ใช้กับความชื้นดินแล้ว)", en: "\"Sensors\": fill the OLED number slots by label: Soil: = soil moisture, Temp: = BME280 temperature, Humid: = BME280 humidity, Light: = light intensity, then change its pin to P2 (P1 is taken by soil moisture)" }, { th: "ลาก \"ส่งข้อมูลไป SmartIoT\" ใส่ใน \"วนซ้ำ\" เหนือ \"หยุดรอ\"", en: "Drag \"upload to SmartIoT\" into \"forever\" above \"pause\"" }, { th: "ข้อมูล1 = ความชื้นดิน (ต้องเป็นตัวแรก) · 2 = BME280 อุณหภูมิ · 3 = BME280 ความชื้นอากาศ · 4 = ความเข้มแสง (ขา P2)", en: "data1 = soil moisture (must be first) · 2 = BME280 temperature · 3 = BME280 humidity · 4 = light intensity (pin P2)" }],
-    parts: ['oled', 'esp8266'],
+    parts: ['oled', 'soil', 'bme280', 'light', 'esp8266'],
+    pins: { light: 'P2' },
     starter: ws(
       onStart([oledInit()]),
       forever([

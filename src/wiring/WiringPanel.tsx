@@ -355,11 +355,13 @@ interface Props {
   focus?: ModuleId;
   /** parts the current lesson needs (shown in the plan even before their blocks are in the program) */
   lessonParts?: ModuleId[];
+  /** the lesson's own ports, used until the program has a block for that part */
+  lessonPins?: Partial<Record<ModuleId, string>>;
   /** set when opened from a lesson: continue to its "Build" step after the last part */
   onBuild?: () => void;
 }
 
-export default function WiringPanel({ lang, pins, used, focus, lessonParts, onBuild }: Props) {
+export default function WiringPanel({ lang, pins, used, focus, lessonParts, lessonPins, onBuild }: Props) {
   const u = UI[lang];
   // the plan = the lesson's parts (in lesson order) + every module the program already uses
   const plan = useMemo(() => {
@@ -372,7 +374,12 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, onBu
   const [sel, setSel] = useState<ModuleId>(focus ?? plan[0]?.id ?? 'soil');
   const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
-  const mod = onProgramPin(moduleById(sel), pins);
+  const onPort = (m: ModuleDef) => {
+    const want = lessonPins?.[m.id];
+    const placed = pins.some((p) => m.blocks.includes(p.module));
+    return onProgramPin(m, want && !placed ? [{ module: m.blocks[0], pin: want }] : pins);
+  };
+  const mod = onPort(moduleById(sel));
   const planIdx = plan.findIndex((m) => m.id === sel);
   const nextPart = planIdx >= 0 ? plan[planIdx + 1] : undefined;
 
@@ -446,7 +453,7 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, onBu
         </details>
       </section>
 
-      <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel).map((m) => onProgramPin(m, pins))} />
+      <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel).map(onPort)} />
       {wireLegend}
 
       <div className="stepbox">

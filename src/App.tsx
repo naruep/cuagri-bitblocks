@@ -9,7 +9,7 @@ import { Sim } from './sim/runtime';
 import SimPanel from './sim/SimPanel';
 import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
-import { LESSONS, lessonById, loadLessonState, saveLessonState } from './lessons/lessons';
+import { LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons/lessons';
 import type { ModuleId } from './wiring/modules';
 import { Icon } from './icons';
 import { buildMkcd } from './export/mkcd';
@@ -46,6 +46,7 @@ export default function App() {
   const [name, setName] = useState(readName);
   const [wiringFocus, setWiringFocus] = useState<ModuleId | undefined>();
   const [wiringParts, setWiringParts] = useState<ModuleId[] | undefined>();
+  const [wiringPins, setWiringPins] = useState<Lesson['pins']>();
   /** lesson the sensor guide was opened from (shows the way back to it) */
   const [returnTo, setReturnTo] = useState<string | undefined>();
   /** portrait tablets show the right dock as a bottom sheet; this makes it cover the screen */
@@ -230,7 +231,9 @@ export default function App() {
     const from = drawer === 'lessons' ? loadLessonState().id : undefined;
     setReturnTo(from);
     setWiringFocus(focus);
-    setWiringParts(parts ?? (from ? lessonById(from)?.parts : undefined));
+    const lesson = from ? lessonById(from) : undefined;
+    setWiringParts(parts ?? lesson?.parts);
+    setWiringPins(lesson?.pins);
     setDrawer('wiring');
     if (isNarrow()) setSimOpen(false);
   };
@@ -382,7 +385,7 @@ export default function App() {
                   onTest={testLesson}
                 />
               )}
-              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} lessonParts={wiringParts} onBuild={backLesson ? goBuild : undefined} />}
+              {drawer === 'wiring' && <WiringPanel lang={lang} pins={gen.pins} used={gen.used} focus={wiringFocus} lessonParts={wiringParts} lessonPins={wiringPins} onBuild={backLesson ? goBuild : undefined} />}
             </div>
           </aside>
         )}
