@@ -87,23 +87,79 @@ function PinGroup({ names, x, hot }: { names: string[]; x: (i: number) => number
   );
 }
 
-function Wires({ colors, x0, x1, y0 }: { colors: string[]; x0: number; x1: number; y0: number }) {
-  // plugs travel from the module to the port; each wire has its own colour
-  const n = colors.length;
+function IicWires({ x1, x0, y0 }: { x0: number; x1: number; y0: number }) {
+  // the 4-wire plug travels from the module into the IIC socket; wires line up with the socket's G V SCL SDA columns
   return (
     <>
-      {colors.map((c, i) => {
-        const o = (i - (n - 1) / 2) * (n === 4 ? 26 : 7);
-        const sx = x0 + (i - (n - 1) / 2) * 9;
-        const ex = n === 4 ? x1 + o + (x1 - x1) : x1 + o;
+      {[WIRE.G, WIRE.V, WIRE.SCL, WIRE.SDA].map((c, i) => {
+        const sx = x0 + (i - 1.5) * 9;
+        const ex = x1 + (i - 1.5) * 26;
         return (
-          <path key={i} d={`M ${sx} ${y0} C ${sx} ${y0 - 36}, ${ex} ${ANCHOR_Y + 42}, ${ex} ${n === 4 ? 392 : ANCHOR_Y}`} pathLength="100"
+          <path key={i} d={`M ${sx} ${y0} C ${sx} ${y0 - 36}, ${ex} ${ANCHOR_Y + 42}, ${ex} 392`} pathLength="100"
             className="w-cable" style={{ stroke: c, animationDelay: `${i * 0.08}s` }} />
         );
       })}
     </>
   );
 }
+
+/** one wire that ends on a pin: it rises in its own lane beside the column (so wires never hide each other),
+ *  then bends into the pin of its colour */
+interface PinWire { color: string; sx: number; lane: number; x: number; y: number }
+
+const WIRE_GAP = 0.5; // seconds between wires, so students can follow them one by one
+const WIRE_TIME = 0.9;
+
+function PinWires({ wires }: { wires: PinWire[] }) {
+  const path = ({ sx, lane, x, y }: PinWire) => {
+    const rise = lane === x ? `L ${x} ${y}` : `L ${lane} ${y + 10} Q ${lane} ${y}, ${x} ${y}`;
+    return `M ${sx} 476 C ${sx} 448, ${lane} 450, ${lane} 424 ${rise}`;
+  };
+  return (
+    <>
+      {wires.map((w, i) => {
+        const style = { animationDelay: `${i * WIRE_GAP}s`, animationDuration: `${WIRE_TIME}s` };
+        return (
+          <g key={i}>
+            {/* light edge: a red wire stays visible on the red row, a black one on the black row */}
+            <path d={path(w)} pathLength="100" className="w-cable w-halo" style={style} />
+            <path d={path(w)} pathLength="100" className="w-cable" style={{ ...style, stroke: w.color }} />
+          </g>
+        );
+      })}
+      {/* plug ends are drawn after every wire so no wire covers them */}
+      {wires.map((w, i) => {
+        const style = { animationDelay: `${i * WIRE_GAP + WIRE_TIME}s` };
+        return (
+          <g key={i}>
+            <circle cx={w.x} cy={w.y} r="11" className="w-hit" style={{ ...style, stroke: w.color }} />
+            <circle cx={w.x} cy={w.y} r="6" className="w-cap" style={{ ...style, fill: w.color }} />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** 3-wire cable into one S/V/G column: yellow on the S row, red on V, black on G */
+const gvsWires = (x: number, from: number): PinWire[] => [
+  { color: WIRE.S, sx: from - 9, lane: x - 9, x, y: ROW.S },
+  { color: WIRE.V, sx: from + 9, lane: x + 9, x, y: ROW.V },
+  { color: WIRE.G, sx: from, lane: x, x, y: ROW.G },
+];
+
+/** BME280 on columns 19 (CL) and 20 (DA): SCL and SDA on the signal row; power and ground drawn on column 19
+ *  (which of the two columns they use has not been checked on a real board) */
+const i2cWires = (from: number): PinWire[] => {
+  const cl = RX(RIGHT.indexOf('CL'));
+  const da = RX(RIGHT.indexOf('DA'));
+  return [
+    { color: WIRE.SCL, sx: from + 4.5, lane: cl + 9, x: cl, y: ROW.S },
+    { color: WIRE.SDA, sx: from + 13.5, lane: da + 9, x: da, y: ROW.S },
+    { color: WIRE.V, sx: from - 13.5, lane: cl - 9, x: cl, y: ROW.V },
+    { color: WIRE.G, sx: from - 4.5, lane: cl, x: cl, y: ROW.G },
+  ];
+};
 
 /** what the student should observe when the part is wired correctly (shown in the "check" step) */
 const READING: Partial<Record<ModuleId, { th: string; en: string }>> = {
@@ -257,27 +313,16 @@ function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; la
           {step >= 1 && mod.kind === 'gvs' &&
             mod.ports.map((p) => {
               const x = portX(p);
-              return x === null ? null : <Wires key={`${mod.id}-${p}-${step}`} colors={[WIRE.S, WIRE.V, WIRE.G]} x0={mod.ports.length > 1 ? modCx + (x < modCx ? -22 : 22) : modCx} x1={x} y0={476} />;
+              return x === null ? null : (
+                <g key={`${mod.id}-${p}-${step}`}>
+                  <PinWires wires={gvsWires(x, mod.ports.length > 1 ? modCx + (x < modCx ? -22 : 22) : modCx)} />
+                  {/* outline: the three wires may come as one plug */}
+                  <rect x={x - 13} y={ROW.S - 11} width="26" height={ROW.G - ROW.S + 22} rx="9" className="w-plug" />
+                </g>
+              );
             })}
-          {step >= 1 && mod.kind === 'iic' && (
-            <Wires key={`${mod.id}-iic-${step}`} colors={[WIRE.G, WIRE.V, WIRE.SCL, WIRE.SDA]} x0={modCx} x1={MX(1.5)} y0={476} />
-          )}
-          {step >= 1 && mod.kind === 'i2cpins' && (
-            <g key={`${mod.id}-i2c-${step}`}>
-              {/* 4-wire plug sitting on the CL / DA columns */}
-              <rect x={RX(5) - 14} y="412" width="54" height="13" rx="3" fill="#222" />
-              {[WIRE.G, WIRE.V, WIRE.SCL, WIRE.SDA].map((c, i) => {
-                const ex = RX(5) - 5 + i * 13;
-                const sx = modCx + (i - 1.5) * 9;
-                return (
-                  <g key={i}>
-                    <rect x={ex - 3} y="414" width="6" height="9" rx="1.5" fill={c} />
-                    <path d={`M ${sx} 476 C ${sx} 450, ${ex} 446, ${ex} 424`} pathLength="100" className="w-cable" style={{ stroke: c, animationDelay: `${i * 0.08}s` }} />
-                  </g>
-                );
-              })}
-            </g>
-          )}
+          {step >= 1 && mod.kind === 'iic' && <IicWires key={`${mod.id}-iic-${step}`} x0={modCx} x1={MX(1.5)} y0={476} />}
+          {step >= 1 && mod.kind === 'i2cpins' && <PinWires key={`${mod.id}-i2c-${step}`} wires={i2cWires(modCx)} />}
           <rect x={modCx - 76} y="470" width="152" height="52" rx="12" className="w-module" />
           <text x={modCx - 50} y="504" textAnchor="middle" className="w-icon">{mod.icon}</text>
           <text x={modCx + 16} y="492" textAnchor="middle" className="w-small">{mod.name[lang].length > 16 ? mod.name[lang].slice(0, 15) + '…' : mod.name[lang]}</text>
