@@ -1,6 +1,10 @@
 import { Sim } from '../sim/runtime';
 import type { Lesson } from './lessons';
 
+/** failed checks per challenge, to unlock its answer. Memory only, so a reload starts over (shared computers). */
+export const failedChecks = new Map<string, number>();
+export const FAILS_TO_UNLOCK = 3;
+
 export interface CheckResult {
   results: boolean[];
   error: string | null;

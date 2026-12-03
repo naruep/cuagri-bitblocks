@@ -10,6 +10,7 @@ import SimPanel from './sim/SimPanel';
 import WiringPanel from './wiring/WiringPanel';
 import LessonsPanel from './lessons/LessonsPanel';
 import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons/lessons';
+import { failedChecks } from './lessons/runner';
 import type { ModuleId } from './wiring/modules';
 import { Icon } from './icons';
 import { buildMkcd } from './export/mkcd';
@@ -211,6 +212,7 @@ export default function App() {
     try {
       localStorage.removeItem('cuagri.done');
       localStorage.removeItem('cuagri.lesson');
+      failedChecks.clear();
     } catch {
       /* ignore */
     }

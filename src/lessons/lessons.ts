@@ -21,8 +21,9 @@ export interface Lesson {
   checks: L10n[];
   /** drives the simulator and returns one boolean per check */
   plan: (sim: Sim) => Promise<boolean[]>;
-  /** set on self-practice challenges only: no build recipe, no solution button, passes are not remembered */
-  practice?: { level: L10n; after: number; hint2: L10n };
+  /** set on self-practice challenges only: no build recipe or starter, passes are not remembered, and the
+   *  answer (steps to read, nothing is loaded) unlocks after both hints and a few failed checks */
+  practice?: { level: L10n; after: number; hint2: L10n; answer: L10n[] };
 }
 
 /* ---------- tiny builders for Blockly serialization JSON ---------- */
@@ -346,7 +347,7 @@ const varField = { VAR: { id: 'v_count' } };
 const ledsOn = (s: Sim) => s.state.leds.some((row) => row.some(Boolean));
 
 /** Different from the lessons: students start from an empty workspace and build the whole program.
- *  The solutions are only used by ?selftest. */
+ *  The solution blocks are only used by ?selftest; keep each practice.answer in step with them. */
 export const CHALLENGES: Lesson[] = [
   {
     id: 'night-light',
@@ -379,6 +380,14 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: EASY,
       after: 3,
+      answer: [
+        { th: 'หมวด "พื้นฐาน": ลาก "วนซ้ำตลอดไป"', en: '"Basic": drag out "forever"' },
+        { th: 'หมวด "เงื่อนไข": ใส่ "ถ้า" แบบที่มีส่วน "นอกเหนือจากนี้" (คือ ไม่เช่นนั้น) ไว้ข้างใน', en: '"Logic": put the "if" that has an "else" part inside it' },
+        { th: 'ช่องเงื่อนไข: บล็อกเปรียบเทียบ เปลี่ยนเป็น < ซ้ายใส่ "ความเข้มแสง" ขา P1 (หมวด "เซนเซอร์") ขวาพิมพ์ 30', en: 'Condition: a compare block set to <, "light intensity" pin P1 (from "Sensors") on the left, type 30 on the right' },
+        { th: 'ส่วน "ทำ": ใส่ "แสดงไอคอน" (หมวด "พื้นฐาน")', en: 'In "do": "show icon" (from "Basic")' },
+        { th: 'ส่วน "นอกเหนือจากนี้": ใส่ "ล้างหน้าจอ LED"', en: 'In "else": "clear LED screen"' },
+        { th: 'ใต้ "ถ้า": ใส่ "หยุดรอ" 200 มิลลิวินาที', en: 'Under the "if": "pause" 200 ms' },
+      ],
       hint2: {
         th: 'ใน "วนซ้ำตลอดไป": "ถ้า ... ไม่เช่นนั้น" ความเข้มแสง < 30 → "แสดงไอคอน" ไม่เช่นนั้น → "ล้างหน้าจอ LED"',
         en: 'In "forever": an "if ... else" with light < 30 → "show icon", else → "clear LED screen".',
@@ -417,6 +426,14 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: EASY,
       after: 4,
+      answer: [
+        { th: '"เมื่อเริ่มต้น": ใส่ "เริ่มต้นจอ OLED"', en: '"on start": add "initialize OLED"' },
+        { th: '"วนซ้ำตลอดไป": ใส่ "ล้างจอ OLED" แล้ว "OLED แสดงข้อความ" พิมพ์ Noise:', en: '"forever": add "clear OLED", then "OLED show string" with Noise:' },
+        { th: 'ต่อด้วย "OLED แสดงตัวเลข" แล้วลาก "ระดับเสียง" ขา P1 ใส่ช่องตัวเลข', en: 'Then "OLED show number" with "noise" pin P1 in its slot' },
+        { th: 'ต่อด้วย "ถ้า" เงื่อนไข "ระดับเสียง" > 70', en: 'Then an "if" with the condition "noise" > 70' },
+        { th: 'ส่วน "ทำ": ใส่ "ส่งเสียง" (หมวด "ดนตรี")', en: 'In "do": "play tone" (from "Music")' },
+        { th: 'ท้ายสุดใน "วนซ้ำตลอดไป": "หยุดรอ" 500 มิลลิวินาที', en: 'Last in "forever": "pause" 500 ms' },
+      ],
       hint2: {
         th: '"เมื่อเริ่มต้น": เริ่มต้นจอ OLED · "วนซ้ำตลอดไป": "ล้างจอ OLED" → "OLED แสดงตัวเลข" ระดับเสียง → "ถ้า" ระดับเสียง > 70 ส่งเสียง → "หยุดรอ"',
         en: '"on start": initialize OLED · "forever": "clear OLED" → "OLED show number" noise → "if" noise > 70 play tone → "pause".',
@@ -462,6 +479,13 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: MEDIUM,
       after: 4,
+      answer: [
+        { th: '"เมื่อเริ่มต้น": ใส่ "เริ่มต้นจอ OLED"', en: '"on start": add "initialize OLED"' },
+        { th: 'หมวด "อินพุต": ลาก "เมื่อกดปุ่ม A"', en: '"Input": drag out "on button A pressed"' },
+        { th: 'ใน "เมื่อกดปุ่ม A": "ล้างจอ OLED" → "OLED แสดงข้อความ" Soil: → "OLED แสดงตัวเลข" ใส่ "ความชื้นดิน" ขา P1', en: 'Inside it: "clear OLED" → "OLED show string" Soil: → "OLED show number" with "soil moisture" pin P1' },
+        { th: 'ลาก "เมื่อกดปุ่ม" อีกอัน เปลี่ยนเป็น B', en: 'Drag another "on button pressed" and change it to B' },
+        { th: 'ใน "เมื่อกดปุ่ม B": "ล้างจอ OLED" → "OLED แสดงข้อความ" Temp: → "OLED แสดงตัวเลข" ใส่ "BME280" อุณหภูมิ', en: 'Inside it: "clear OLED" → "OLED show string" Temp: → "OLED show number" with "BME280" temperature' },
+      ],
       hint2: {
         th: 'ใน "เมื่อกดปุ่ม A": "ล้างจอ OLED" → "OLED แสดงตัวเลข" ความชื้นดิน · ใน "เมื่อกดปุ่ม B" ทำแบบเดียวกันกับ "BME280" อุณหภูมิ',
         en: 'In "on button A pressed": "clear OLED" → "OLED show number" soil moisture · do the same in "on button B pressed" with "BME280" temperature.',
@@ -505,6 +529,14 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: MEDIUM,
       after: 5,
+      answer: [
+        { th: '"เมื่อเริ่มต้น": ใส่ "เซอร์โว" ขา P10 หมุนไป 0 องศา', en: '"on start": "servo" pin P10 to 0 degrees' },
+        { th: '"วนซ้ำตลอดไป": ใส่ "ถ้า" (แบบธรรมดา) เงื่อนไข "BME280" อุณหภูมิ > 32', en: '"forever": a plain "if" with "BME280" temperature > 32' },
+        { th: 'ส่วน "ทำ": "เซอร์โว" ขา P10 หมุนไป 90 องศา', en: 'In "do": "servo" pin P10 to 90 degrees' },
+        { th: 'ต่อใต้ด้วย "ถ้า" อันที่สอง เงื่อนไข "BME280" อุณหภูมิ < 28', en: 'Under it, a second "if" with "BME280" temperature < 28' },
+        { th: 'ส่วน "ทำ": "เซอร์โว" ขา P10 หมุนไป 0 องศา', en: 'In "do": "servo" pin P10 to 0 degrees' },
+        { th: 'ท้ายสุด: "หยุดรอ" 500 มิลลิวินาที (ช่วง 28–32 ไม่มีบล็อกสั่ง เซอร์โวจึงค้างที่เดิม)', en: 'Last: "pause" 500 ms (nothing commands the servo between 28 and 32, so it stays put)' },
+      ],
       hint2: {
         th: 'ใช้ "ถ้า" สองอันแยกกัน: อุณหภูมิ > 32 → เซอร์โว 90 · อุณหภูมิ < 28 → เซอร์โว 0 และปิดช่องลมไว้ใน "เมื่อเริ่มต้น"',
         en: 'Use two separate "if" blocks: temperature > 32 → servo 90 · temperature < 28 → servo 0. Close the vent in "on start".',
@@ -554,6 +586,14 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: HARD,
       after: 8,
+      answer: [
+        { th: 'หมวด "ตัวแปร": กด "สร้างตัวแปร..." ตั้งชื่อ count', en: '"Variables": press "Create variable..." and name it count' },
+        { th: '"เมื่อเริ่มต้น": ใส่ "เริ่มต้นจอ OLED"', en: '"on start": add "initialize OLED"' },
+        { th: 'ใน "เมื่อกดปุ่ม A": ใส่ "เปลี่ยนค่า count เป็น 1" (หมายถึงเพิ่มขึ้น 1)', en: 'In "on button A pressed": "change count by 1"' },
+        { th: 'ใน "เมื่อกดปุ่ม B": ใส่ "กำหนด count จนถึง" แล้วใส่เลข 0 จากหมวด "คณิตศาสตร์"', en: 'In "on button B pressed": "set count to" with the number 0 from "Math"' },
+        { th: '"วนซ้ำตลอดไป": "ล้างจอ OLED" → "OLED แสดงตัวเลข" แล้วลากบล็อก "count" ใส่ช่องตัวเลข', en: '"forever": "clear OLED" → "OLED show number" with the "count" block in its slot' },
+        { th: 'ท้ายสุด: "หยุดรอ" 200 มิลลิวินาที', en: 'Last: "pause" 200 ms' },
+      ],
       hint2: {
         th: 'สร้างตัวแปรชื่อ count · ปุ่ม A: "เปลี่ยนค่า count เป็น 1" (หมายถึงเพิ่มขึ้น 1) · ปุ่ม B: "กำหนด count จนถึง 0" · แล้วแสดง count บนจอ',
         en: 'Create a variable named count · button A: "change count by 1" · button B: "set count to 0" · then show count on the OLED.',

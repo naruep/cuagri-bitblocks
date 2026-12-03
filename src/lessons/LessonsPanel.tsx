@@ -2,7 +2,7 @@ import { askConfirm } from '../dialog';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n';
 import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons';
-import { runLessonChecks, type CheckResult } from './runner';
+import { FAILS_TO_UNLOCK, failedChecks, runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
 
@@ -10,13 +10,13 @@ import { moduleById, type ModuleId } from '../wiring/modules';
 const CAT_RULES: [RegExp, CatId][] = [
   [/oled/i, 'oled'],
   [/wifi|smartiot|iot/i, 'iot'],
-  [/ความชื้นดิน|ระดับน้ำ|แสง|pir|อัลตราโซนิก|bme280|เซนเซอร์|soil|water|light|ultrasonic|sensors/i, 'sensors'],
+  [/ความชื้นดิน|ระดับน้ำ|ระดับเสียง|noise|แสง|pir|อัลตราโซนิก|bme280|เซนเซอร์|soil|water|light|ultrasonic|sensors/i, 'sensors'],
   [/ส่งเสียง|ดนตรี|tone|music/i, 'music'],
   [/เซอร์โว|servo/i, 'servo'],
-  [/เงื่อนไข|logic|ถ้า|^และ$|if|and|เปรียบเทียบ|compare/i, 'logic'],
+  [/เงื่อนไข|logic|ถ้า|^และ$|if|and|เปรียบเทียบ|compare|นอกเหนือ|else|^ทำ$|^do$/i, 'logic'],
   [/ปุ่ม|อินพุต|button|input/i, 'input'],
   [/ขั้นสูง|advanced/i, 'advanced'],
-  [/ตัวแปร|variables|count|เปลี่ยนค่า/i, 'variables'],
+  [/ตัวแปร|variable|count|เปลี่ยนค่า/i, 'variables'],
 ];
 const catOf = (name: string): CatId => CAT_RULES.find(([re]) => re.test(name))?.[1] ?? 'basic';
 function Rich({ text }: { text: string }) {
@@ -47,6 +47,7 @@ const T = {
     practiceSteps: ['ต่อเซนเซอร์', 'เขียนบล็อกเอง', 'ตรวจงาน'],
     p2: 'กด "เริ่มทำโจทย์" ด้านบนเพื่อเปิดพื้นที่ว่าง แล้วต่อบล็อกเองทั้งหมด ลองรันในตัวจำลองได้ตลอด',
     confirmEmpty: 'เริ่มทำโจทย์จะลบบล็อกปัจจุบันทั้งหมด ต้องการต่อหรือไม่?', moreHint: 'ยังติดอยู่? คำแนะนำเพิ่ม', nextPractice: 'โจทย์ถัดไป',
+    locked: 'เฉลยจะเปิดได้เมื่อกดตรวจงานแล้วยังไม่ผ่านครบ', times: 'ครั้ง', answer: 'เฉลย (อ่านแล้วต่อบล็อกเอง)',
   },
   en: {
     goal: 'Goal', parts: 'Parts',
@@ -63,6 +64,7 @@ const T = {
     practiceSteps: ['Sensors', 'Build it yourself', 'Check'],
     p2: 'Press "Start challenge" above for an empty workspace, then build the whole program yourself. Run it in the simulator any time',
     confirmEmpty: 'Starting the challenge removes all your current blocks. Continue?', moreHint: 'Still stuck? One more hint', nextPractice: 'Next challenge',
+    locked: 'The answer unlocks after this many unsuccessful checks:', times: '', answer: 'Answer (read it, then build it yourself)',
   },
 } as const;
 
@@ -93,7 +95,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   const [id, setId] = useState(init.id);
   const [step, setStep] = useState(init.step);
   const [res, setRes] = useState<CheckResult | null>(null);
-  /** 0 = closed, 1 = hint, 2 = second hint (challenges only) */
+  /** 0 = closed, 1 = hint, 2 = second hint, 3 = answer (2 and 3: challenges only) */
   const [hints, setHints] = useState(0);
   const [done, setDone] = useState<string[]>(loadDone);
   const lesson: Lesson = lessonById(id) ?? LESSONS[0];
@@ -116,6 +118,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
 
   const check = async () => {
     const r = await runLessonChecks(lesson, simCode);
+    if (practice && (r.error || !r.results.every(Boolean))) failedChecks.set(lesson.id, (failedChecks.get(lesson.id) ?? 0) + 1);
     setRes(r);
     // challenge passes are not remembered: classroom computers are shared
     if (!practice && r.results.every(Boolean) && !r.error) {
@@ -129,6 +132,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
     }
   };
   const passed = !!res && res.results.every(Boolean) && !res.error;
+  const fails = failedChecks.get(lesson.id) ?? 0;
 
   // a plain function returning JSX (not a nested component): a nested component is a new type on every render,
   // so React would replace the button each time and swallow clicks while the simulator keeps re-rendering the app
@@ -289,9 +293,24 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
           <div className="hint-box">
             <p><strong>{t.hintLabel}:</strong> <Rich text={lesson.hint[lang]} /></p>
             {practice ? (
-              hints > 1
-                ? <p><strong>{t.hintLabel} 2:</strong> <Rich text={practice.hint2[lang]} /></p>
-                : <button className="linkbtn" onClick={() => setHints(2)}>{t.moreHint}</button>
+              <>
+                {hints > 1
+                  ? <p><strong>{t.hintLabel} 2:</strong> <Rich text={practice.hint2[lang]} /></p>
+                  : <button className="linkbtn" onClick={() => setHints(2)}>{t.moreHint}</button>}
+                {hints === 2 && (fails >= FAILS_TO_UNLOCK
+                  ? <button className="linkbtn" onClick={() => setHints(3)}>{t.solution}</button>
+                  : <p className="muted small">{t.locked} {FAILS_TO_UNLOCK} {t.times} ({fails}/{FAILS_TO_UNLOCK})</p>)}
+                {hints === 3 && (
+                  <>
+                    <p><strong>{t.answer}</strong></p>
+                    <ol className="cstep">
+                      {practice.answer.map((a, k) => (
+                        <li key={k}><span className="cnum">{k + 1}</span><span><Rich text={a[lang]} /></span></li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </>
             ) : (
               <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>{t.solution}</button>
             )}
