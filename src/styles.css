@@ -366,10 +366,11 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .blocklyEditableField > rect.led-cell.on, .blocklyNonEditableField > rect.led-cell.on { fill: #ff3b30 !important; }
 
 /* ======== v6: lessons panel (number strip, goal box, 4-step guide) ======== */
-.lesson-tabs { display: flex; border-bottom: 1px solid var(--line); }
-.lesson-tabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; margin-bottom: -1px; padding: 8px 4px; font-weight: 600; color: var(--muted); }
-.lesson-tabs button.on { color: var(--ink); border-bottom-color: var(--terq); }
-.lesson-tabs .count { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+/* a switch with the chosen side filled solid: both tabs number from 1, so which one is open must be obvious */
+.lesson-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.lesson-tabs button { flex: 1; border: 0; border-radius: 9px; background: transparent; padding: 8px 4px; font-weight: 600; color: var(--muted); }
+.lesson-tabs button.on { background: var(--terq); color: var(--brand-ink); font-weight: 700; }
+.lesson-tabs .count { font-size: 12px; font-weight: 400; margin-left: 4px; }
 /* eight equal columns for both tabs, so a number keeps its place and size */
 .lesson-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .lnum { height: 38px; min-width: 0; padding: 0; border-radius: 8px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
