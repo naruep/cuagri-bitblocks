@@ -297,22 +297,28 @@ export default function App() {
         </div>
 
         <div className="top-actions">
-          <button className={`nav ${simOpen ? 'on' : ''}`} onClick={toggleSim} aria-pressed={simOpen}>
-            ▶<span className="lbl"> {t('tabSimShort')}</span>
+          {/* only what is used all through a class: language, theme and installing live in the settings menu */}
+          <button className={`nav ${simOpen ? 'on' : ''}`} onClick={toggleSim} aria-pressed={simOpen} aria-label={t('tabSimShort')}>
+            <Icon name="play" size={17} /><span className="lbl lbl-th">{t('tabSimShort')}</span>
           </button>
-          <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')}>{t('tabLessons')}</button>
-          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => (drawer === 'wiring' ? setDrawer(null) : showWiring())}>{t('tabWiring')}</button>
-          {installEv && (
-            <button className="nav" onClick={() => void installEv.prompt().then(() => setInstallEv(null))}>{t('installApp')}</button>
-          )}
-          <div className="seg lang" role="group" aria-label={t('language')}>
-            <button className={lang === 'th' ? 'on' : ''} onClick={() => changeLang('th')}>ไทย</button>
-            <button className={lang === 'en' ? 'on' : ''} onClick={() => changeLang('en')}>EN</button>
-          </div>
+          <span className="nav-sep" aria-hidden />
+          <button className={`nav ${drawer === 'lessons' ? 'on' : ''}`} onClick={() => toggleDrawer('lessons')} aria-pressed={drawer === 'lessons'}>
+            <Icon name="book" size={17} /><span className="lbl-th">{t('tabLessons')}</span>
+          </button>
+          <button className={`nav ${drawer === 'wiring' ? 'on' : ''}`} onClick={() => (drawer === 'wiring' ? setDrawer(null) : showWiring())} aria-pressed={drawer === 'wiring'}>
+            <Icon name="plug" size={17} /><span className="lbl-th">{t('tabWiring')}</span>
+          </button>
+          <span className="nav-sep wide" aria-hidden />
           <button className="icon-nav" onClick={() => setHelpOpen(true)} title={t('helpBtn')} aria-label={t('helpBtn')}>?</button>
           <details className="menu" ref={menuRef}>
             <summary className="icon-nav" title={t('settingsBtn')} aria-label={t('settingsBtn')}>⚙</summary>
             <div className="menu-pop settings-pop">
+              {/* both names, so the switch can be found from either language */}
+              <div className="set-title">ภาษา · Language</div>
+              <div className="seg theme-seg" role="group" aria-label={t('language')}>
+                <button className={lang === 'th' ? 'on' : ''} aria-pressed={lang === 'th'} onClick={() => { changeLang('th'); closeMenu(); }}>ไทย</button>
+                <button className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => { changeLang('en'); closeMenu(); }}>English</button>
+              </div>
               <div className="set-title">{t('theme')}</div>
               <div className="seg theme-seg" role="group" aria-label={t('theme')}>
                 {(['auto', 'light', 'dark'] as const).map((m) => (
@@ -322,6 +328,9 @@ export default function App() {
                 ))}
               </div>
               <hr />
+              {installEv && (
+                <button onClick={() => { void installEv.prompt().then(() => setInstallEv(null)); closeMenu(); }}>📲 {t('installApp')}</button>
+              )}
               <button className="only-small" onClick={() => { setHelpOpen(true); closeMenu(); }}>❓ {t('helpBtn')}</button>
               <button onClick={() => { void askConfirm('new', t('confirmNew')).then((ok) => ok && setReset((n) => n + 1)); closeMenu(); }}>🆕 {t('newProject')}</button>
               <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>📂 {t('importFile')}</button>

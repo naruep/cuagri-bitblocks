@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 /** Small hand-drawn SVG icons (24x24) so they centre exactly, unlike text glyphs whose position depends on the font. */
-export type IconName = 'download' | 'dots' | 'undo' | 'redo' | 'plus' | 'minus' | 'save' | 'folder' | 'search' | 'select';
+export type IconName = 'download' | 'dots' | 'undo' | 'redo' | 'plus' | 'minus' | 'save' | 'folder' | 'search' | 'select' | 'play' | 'book' | 'plug';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -44,6 +44,20 @@ const BODY: Record<IconName, ReactElement> = {
     <>
       <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" {...S} />
       <path d="M8 12.5l3 3 5-6.5" {...S} />
+    </>
+  ),
+  play: <path d="M7 4.5v15l12-7.5z" fill="currentColor" />,
+  book: (
+    <>
+      <path d="M12 6.5C10 5 7 4.5 3 5v13.5c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z" {...S} />
+      <path d="M12 6.5V20" {...S} />
+    </>
+  ),
+  plug: (
+    <>
+      <path d="M9 3v5M15 3v5" {...S} />
+      <path d="M6 8h12v3a6 6 0 0 1-12 0z" {...S} />
+      <path d="M12 17v4" {...S} />
     </>
   ),
   search: (
