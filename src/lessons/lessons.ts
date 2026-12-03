@@ -62,6 +62,8 @@ const oledClear = (): B => ({ type: 'o_oled_clear' });
 const oledStr = (s: string): B => ({ type: 'o_oled_string', inputs: { X: txt(s) } });
 const oledNum = (value: B): B => ({ type: 'o_oled_number', inputs: { X: val(value) } });
 const oledNl = (): B => ({ type: 'o_oled_newline' });
+/** "show number" with an empty slot: the student drags the sensor block onto it */
+const oledSlot = (): B => ({ type: 'o_oled_number', inputs: { X: num(0) } });
 
 const SOIL = () => sensor('s_soil', 'P1');
 const WATER = () => sensor('s_water', 'P2');
@@ -71,6 +73,8 @@ const SONAR = () => sensor('s_sonar', 'P1');
 
 /* ---------- helpers for plans ---------- */
 const oledText = (s: Sim) => s.state.oled.join('\n');
+/** the screen shows exactly this number (so "200" does not count as "20") */
+const oledShows = (s: Sim, n: number) => new RegExp(`(^|[^0-9.])${n}([^0-9.]|$)`, 'm').test(oledText(s));
 
 export const LESSONS: Lesson[] = [
   {
@@ -114,23 +118,28 @@ export const LESSONS: Lesson[] = [
   {
     id: 'dry-soil',
     title: { th: '3. เตือนเมื่อดินแห้ง', en: '3. Dry soil alert' },
-    goal: { th: 'ถ้าความชื้นดินต่ำกว่า 30 ให้ส่งเสียงเตือน', en: 'If soil moisture is below 30, play a warning sound.' },
-    hint: { th: 'ใช้ "ถ้า ... ความชื้นดิน < 30 ... ส่งเสียง" ใน "วนซ้ำตลอดไป"', en: 'Use "if soil moisture < 30 then play tone" inside forever.' },
-    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"วนซ้ำตลอดไป\" และ \"ถ้า\" ให้แล้ว)", en: "Load the starter (it has \"forever\" and \"if\")" }, { th: "หมวด \"เงื่อนไข\": ลาก บล็อกเปรียบเทียบ (0 = 0) ไปใส่ช่องของ \"ถ้า\" แล้วเปลี่ยนเครื่องหมายเป็น <", en: "\"Logic\": drag the compare block (0 = 0) into the \"if\" slot and change = to <" }, { th: "หมวด \"เซนเซอร์\": ลาก \"ความชื้นดิน\" ไปใส่ช่องซ้ายของบล็อกเปรียบเทียบ", en: "\"Sensors\": drag \"soil moisture\" into the left slot of the compare block" }, { th: "พิมพ์ 30 ในช่องขวา", en: "Type 30 in the right slot" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ไปใส่ในส่วน \"ทำ\" ของ \"ถ้า\"", en: "\"Music\": drag \"play tone\" into the \"then\" part of \"if\"" }],
-    parts: ['soil'],
-    starter: ws(forever([ifThen(null, [])], 20)),
-    solution: ws(forever([ifThen(cmp('LT', SOIL(), 30), [beep()])], 20)),
+    goal: { th: 'แสดงความชื้นดินบนจอ OLED และถ้าต่ำกว่า 30 ให้ส่งเสียงเตือน', en: 'Show soil moisture on the OLED; if it is below 30, play a warning sound.' },
+    hint: { th: 'ใน "วนซ้ำ": แสดงความชื้นดินบนจอ แล้วใช้ "ถ้า ความชื้นดิน < 30" ส่งเสียง', en: 'In forever: show soil moisture on the OLED, then "if soil moisture < 30" play a tone.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มีจอ OLED ข้อความ Soil: \"ถ้า\" และ \"หยุดรอ\" ให้แล้ว)", en: "Load the starter (it has the OLED blocks with Soil:, an \"if\" and a \"pause\")" }, { th: "หมวด \"เซนเซอร์\": ลาก \"ความชื้นดิน\" ไปใส่ช่องตัวเลขของ \"OLED แสดงตัวเลข\"", en: "\"Sensors\": drag \"soil moisture\" into the number slot of \"OLED show number\"" }, { th: "หมวด \"เงื่อนไข\": ลาก บล็อกเปรียบเทียบ (0 = 0) ไปใส่ช่องของ \"ถ้า\" แล้วเปลี่ยนเครื่องหมายเป็น <", en: "\"Logic\": drag the compare block (0 = 0) into the \"if\" slot and change = to <" }, { th: "หมวด \"เซนเซอร์\": ลาก \"ความชื้นดิน\" อีกอันไปใส่ช่องซ้ายของบล็อกเปรียบเทียบ", en: "\"Sensors\": drag another \"soil moisture\" into the left slot of the compare block" }, { th: "พิมพ์ 30 ในช่องขวา", en: "Type 30 in the right slot" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ไปใส่ในส่วน \"ทำ\" ของ \"ถ้า\"", en: "\"Music\": drag \"play tone\" into the \"then\" part of \"if\"" }],
+    parts: ['oled', 'soil'],
+    starter: ws(onStart([oledInit()]), forever([oledClear(), oledStr('Soil:'), oledSlot(), ifThen(null, []), pause(500)])),
+    solution: ws(
+      onStart([oledInit()]),
+      forever([oledClear(), oledStr('Soil:'), oledNum(SOIL()), ifThen(cmp('LT', SOIL(), 30), [beep()]), pause(500)]),
+    ),
     checks: [
       { th: 'ดินชื้น (60) ต้องไม่มีเสียง', en: 'Moist soil (60): no sound' },
       { th: 'ดินแห้ง (20) ต้องมีเสียงเตือน', en: 'Dry soil (20): warning sound' },
+      { th: 'จอ OLED แสดงความชื้นดินตามจริง', en: 'The OLED shows the current soil moisture' },
     ],
     plan: async (s) => {
       s.setSensor('soil', 60);
       await s.advance(2000);
       const quiet = s.state.beeps === 0;
+      const shown = oledShows(s, 60);
       s.setSensor('soil', 20);
       await s.advance(2000);
-      return [quiet, s.state.beeps > 0];
+      return [quiet, s.state.beeps > 0, shown && oledShows(s, 20)];
     },
   },
   {
@@ -161,120 +170,162 @@ export const LESSONS: Lesson[] = [
   {
     id: 'greenhouse',
     title: { th: '5. โรงเรือนเปิดช่องระบายอากาศ', en: '5. Greenhouse vent' },
-    goal: { th: 'ถ้าอุณหภูมิสูงกว่า 32 °C ให้เซอร์โวเปิดช่องระบายอากาศ (90°) ไม่เช่นนั้นปิด (0°)', en: 'If temperature is above 32 °C open the vent (servo 90°), otherwise close it (0°).' },
+    goal: { th: 'แสดงอุณหภูมิบนจอ OLED ถ้าสูงกว่า 32 °C ให้เซอร์โวเปิดช่องระบายอากาศ (90°) ไม่เช่นนั้นปิด (0°)', en: 'Show the temperature on the OLED. Above 32 °C open the vent (servo 90°), otherwise close it (0°).' },
     hint: { th: 'ใช้บล็อก "ถ้า ... ไม่เช่นนั้น" แล้วสั่งเซอร์โวขา P10', en: 'Use an if/else block and drive the servo on P10.' },
-    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"วนซ้ำตลอดไป\" และ \"ถ้า ... ไม่เช่นนั้น\" ให้แล้ว)", en: "Load the starter (it has \"forever\" and \"if ... else\")" }, { th: "หมวด \"เงื่อนไข\": ลาก บล็อกเปรียบเทียบไปใส่ช่องของ \"ถ้า\" แล้วเปลี่ยนเป็น >", en: "\"Logic\": drag the compare block into the \"if\" slot and change it to >" }, { th: "ซ้าย: \"BME280\" อุณหภูมิ (หมวด \"เซนเซอร์\") ขวา: พิมพ์ 32", en: "Left: \"BME280\" temperature (\"Sensors\"); right: type 32" }, { th: "หมวด \"เซอร์โว\": ลาก \"เซอร์โว\" ใส่ส่วน \"ทำ\" ตั้งขา P10 หมุนไป 90 องศา (เปิดช่องระบายอากาศ)", en: "\"Servo\": drag \"servo\" into \"then\": pin P10, 90 degrees (vent open)" }, { th: "ลาก \"เซอร์โว\" อีกอันใส่ส่วน \"ไม่เช่นนั้น\" ตั้ง P10 หมุนไป 0 องศา (ปิด)", en: "Another \"servo\" into \"else\": P10, 0 degrees (closed)" }],
-    parts: ['bme280', 'servo'],
-    starter: ws(forever([ifThen(null, [], [])], 20)),
-    solution: ws(forever([ifThen(cmp('GT', bme('temperature_C'), 32), [servo(90)], [servo(0)])], 20)),
+    build: [{ th: "โหลดบล็อกตั้งต้น (มีจอ OLED ข้อความ Temp: \"ถ้า ... ไม่เช่นนั้น\" และ \"หยุดรอ\" ให้แล้ว)", en: "Load the starter (it has the OLED blocks with Temp:, an \"if ... else\" and a \"pause\")" }, { th: "หมวด \"เซนเซอร์\": ลาก \"BME280\" ไปใส่ช่องตัวเลขของ \"OLED แสดงตัวเลข\" แล้วเลือกเป็นอุณหภูมิ (°C)", en: "\"Sensors\": drag \"BME280\" into the number slot of \"OLED show number\" and choose temperature (°C)" }, { th: "หมวด \"เงื่อนไข\": ลาก บล็อกเปรียบเทียบไปใส่ช่องของ \"ถ้า\" แล้วเปลี่ยนเป็น >", en: "\"Logic\": drag the compare block into the \"if\" slot and change it to >" }, { th: "ซ้าย: \"BME280\" อุณหภูมิ (หมวด \"เซนเซอร์\") ขวา: พิมพ์ 32", en: "Left: \"BME280\" temperature (\"Sensors\"); right: type 32" }, { th: "หมวด \"เซอร์โว\": ลาก \"เซอร์โว\" ใส่ส่วน \"ทำ\" ตั้งขา P10 หมุนไป 90 องศา (เปิดช่องระบายอากาศ)", en: "\"Servo\": drag \"servo\" into \"then\": pin P10, 90 degrees (vent open)" }, { th: "ลาก \"เซอร์โว\" อีกอันใส่ส่วน \"ไม่เช่นนั้น\" ตั้ง P10 หมุนไป 0 องศา (ปิด)", en: "Another \"servo\" into \"else\": P10, 0 degrees (closed)" }],
+    parts: ['oled', 'bme280', 'servo'],
+    starter: ws(onStart([oledInit()]), forever([oledClear(), oledStr('Temp:'), oledSlot(), ifThen(null, [], []), pause(500)])),
+    solution: ws(
+      onStart([oledInit()]),
+      forever([
+        oledClear(), oledStr('Temp:'), oledNum(bme('temperature_C')),
+        ifThen(cmp('GT', bme('temperature_C'), 32), [servo(90)], [servo(0)]),
+        pause(500),
+      ]),
+    ),
     checks: [
       { th: '25 °C: ช่องปิด (0°)', en: '25 °C: vent closed (0°)' },
       { th: '35 °C: ช่องเปิด (90°)', en: '35 °C: vent open (90°)' },
       { th: 'กลับมา 25 °C: ช่องปิดอีกครั้ง', en: 'Back to 25 °C: closes again' },
+      { th: 'จอ OLED แสดงอุณหภูมิตามจริง', en: 'The OLED shows the current temperature' },
     ],
     plan: async (s) => {
       s.setSensor('temperature', 25);
-      await s.advance(500);
+      await s.advance(1500);
       const a = s.state.servos['P10'] === 0;
+      const shown = oledShows(s, 25);
       s.setSensor('temperature', 35);
-      await s.advance(500);
+      await s.advance(1500);
       const b = s.state.servos['P10'] === 90;
+      const shownHot = oledShows(s, 35);
       s.setSensor('temperature', 25);
-      await s.advance(500);
-      return [a, b, s.state.servos['P10'] === 0];
+      await s.advance(1500);
+      return [a, b, s.state.servos['P10'] === 0, shown && shownHot];
     },
   },
   {
     id: 'farm-watch',
     title: { th: '6. เฝ้าระวังแปลง', en: '6. Farm watch' },
-    goal: { th: 'ถ้า PIR ตรวจพบการเคลื่อนไหว และสิ่งที่เข้ามาอยู่ใกล้กว่า 30 ซม. ให้ส่งเสียงเตือน', en: 'If the PIR detects motion and the object is closer than 30 cm, sound an alarm.' },
+    goal: { th: 'แสดงระยะทางบนจอ OLED และถ้า PIR ตรวจพบการเคลื่อนไหวในระยะใกล้กว่า 30 ซม. ให้ส่งเสียงเตือน', en: 'Show the distance on the OLED. If the PIR detects motion closer than 30 cm, sound an alarm.' },
     hint: { th: 'ใช้บล็อก "และ" เพื่อรวมเงื่อนไข PIR กับระยะทาง', en: 'Combine the PIR and distance conditions with "and".' },
-    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"วนซ้ำตลอดไป\" และ \"ถ้า\" ให้แล้ว)", en: "Load the starter (it has \"forever\" and \"if\")" }, { th: "หมวด \"เงื่อนไข\": ลาก \"และ\" ไปใส่ช่องของ \"ถ้า\"", en: "\"Logic\": drag \"and\" into the \"if\" slot" }, { th: "ช่องซ้ายของ \"และ\": ใส่ \"PIR ตรวจพบการเคลื่อนไหว\" (หมวด \"เซนเซอร์\")", en: "Left slot of \"and\": \"PIR detects motion\" (\"Sensors\")" }, { th: "ช่องขวาของ \"และ\": ใส่บล็อกเปรียบเทียบ \"ระยะทางอัลตราโซนิก < 30\"", en: "Right slot of \"and\": a compare block \"ultrasonic distance < 30\"" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ใส่ในส่วน \"ทำ\"", en: "\"Music\": drag \"play tone\" into \"then\"" }],
-    parts: ['pir', 'sonar'],
-    starter: ws(forever([ifThen(null, [])], 20)),
-    solution: ws(forever([ifThen(and(PIR(), cmp('LT', SONAR(), 30)), [beep()])], 20)),
+    build: [{ th: "โหลดบล็อกตั้งต้น (มีจอ OLED ข้อความ Dist: \"ถ้า\" และ \"หยุดรอ\" ให้แล้ว)", en: "Load the starter (it has the OLED blocks with Dist:, an \"if\" and a \"pause\")" }, { th: "หมวด \"เซนเซอร์\": ลาก \"ระยะทางอัลตราโซนิก\" ไปใส่ช่องตัวเลขของ \"OLED แสดงตัวเลข\"", en: "\"Sensors\": drag \"ultrasonic distance\" into the number slot of \"OLED show number\"" }, { th: "หมวด \"เงื่อนไข\": ลาก \"และ\" ไปใส่ช่องของ \"ถ้า\"", en: "\"Logic\": drag \"and\" into the \"if\" slot" }, { th: "ช่องซ้ายของ \"และ\": ใส่ \"PIR ตรวจพบการเคลื่อนไหว\" (หมวด \"เซนเซอร์\")", en: "Left slot of \"and\": \"PIR detects motion\" (\"Sensors\")" }, { th: "ช่องขวาของ \"และ\": ใส่บล็อกเปรียบเทียบ \"ระยะทางอัลตราโซนิก < 30\"", en: "Right slot of \"and\": a compare block \"ultrasonic distance < 30\"" }, { th: "หมวด \"ดนตรี\": ลาก \"ส่งเสียง\" ใส่ในส่วน \"ทำ\"", en: "\"Music\": drag \"play tone\" into \"then\"" }],
+    parts: ['oled', 'pir', 'sonar'],
+    starter: ws(onStart([oledInit()]), forever([oledClear(), oledStr('Dist:'), oledSlot(), ifThen(null, []), pause(500)])),
+    solution: ws(
+      onStart([oledInit()]),
+      forever([oledClear(), oledStr('Dist:'), oledNum(SONAR()), ifThen(and(PIR(), cmp('LT', SONAR(), 30)), [beep()]), pause(500)]),
+    ),
     checks: [
       { th: 'มีการเคลื่อนไหวแต่ไกล (200 ซม.) ต้องไม่มีเสียง', en: 'Motion but far (200 cm): no sound' },
       { th: 'ไม่มีการเคลื่อนไหวแต่ใกล้ ต้องไม่มีเสียง', en: 'No motion but near: no sound' },
       { th: 'เคลื่อนไหวและใกล้ (20 ซม.) ต้องมีเสียง', en: 'Motion and near (20 cm): alarm' },
+      { th: 'จอ OLED แสดงระยะทางตามจริง', en: 'The OLED shows the current distance' },
     ],
     plan: async (s) => {
       s.setSensor('pir', 1);
       s.setSensor('distance', 200);
       await s.advance(1500);
       const a = s.state.beeps === 0;
+      const shown = oledShows(s, 200);
       s.setSensor('pir', 0);
       s.setSensor('distance', 20);
       await s.advance(1500);
       const b = s.state.beeps === 0;
+      const shownNear = oledShows(s, 20);
       s.setSensor('pir', 1);
       await s.advance(1500);
-      return [a, b, s.state.beeps > 0];
+      return [a, b, s.state.beeps > 0, shown && shownNear];
     },
   },
   {
     id: 'irrigation',
     title: { th: '7. รดน้ำอัตโนมัติ', en: '7. Automatic irrigation' },
-    goal: { th: 'ถ้าดิน < 30 เปิดวาล์ว (เซอร์โว 90°) ไม่เช่นนั้นปิด และถ้าน้ำในถัง < 10 ให้ส่งเสียงเตือน', en: 'Soil < 30: open the valve (servo 90°), else close it. Water tank < 10: beep.' },
-    hint: { th: 'เริ่มต้นปิดวาล์ว (0°) ใน "เมื่อเริ่มต้น" แล้วตรวจดินกับน้ำใน "วนซ้ำ"', en: 'Close the valve (0°) on start; check soil and water in forever.' },
-    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เซอร์โว 0 องศา\" ใน \"เมื่อเริ่มต้น\" = ปิดวาล์ว และ \"ถ้า\" ใน \"วนซ้ำ\")", en: "Load the starter (servo 0° on start = valve closed, and an \"if\" in forever)" }, { th: "\"ถ้า\" ตัวแรก: ระดับน้ำ < 10 แล้วใส่ \"ส่งเสียง\"", en: "First \"if\": water level < 10, then \"play tone\"" }, { th: "หมวด \"เงื่อนไข\": ลาก \"ถ้า ... ไม่เช่นนั้น\" ต่อใต้ ตั้งเงื่อนไข ความชื้นดิน < 30", en: "\"Logic\": drag \"if ... else\" under it with: soil moisture < 30" }, { th: "ใส่ \"เซอร์โว\" P10 90 องศา ในส่วน \"ทำ\" (เปิดวาล์ว) และ 0 องศา ในส่วน \"ไม่เช่นนั้น\" (ปิด)", en: "Servo P10 90° in \"then\" (valve open) and 0° in \"else\" (closed)" }],
-    parts: ['soil', 'water', 'servo'],
-    starter: ws(onStart([servo(0)]), forever([ifThen(null, [])])),
+    goal: { th: 'แสดงความชื้นดินและระดับน้ำบนจอ OLED ถ้าดิน < 30 เปิดวาล์ว (เซอร์โว 90°) ไม่เช่นนั้นปิด และถ้าน้ำในถัง < 10 ให้ส่งเสียงเตือน', en: 'Show soil and water level on the OLED. Soil < 30: open the valve (servo 90°), else close it. Water tank < 10: beep.' },
+    hint: { th: 'เริ่มต้นปิดวาล์ว (0°) ใน "เมื่อเริ่มต้น" แล้วใน "วนซ้ำ" แสดงค่าบนจอ และตรวจดินกับน้ำ', en: 'Close the valve (0°) on start; in forever show the values, then check soil and water.' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (ปิดวาล์วและเริ่มต้นจอ OLED ใน \"เมื่อเริ่มต้น\"; ใน \"วนซ้ำ\" มีข้อความ Soil: Water: \"ถ้า\" และ \"หยุดรอ\")", en: "Load the starter (valve closed and OLED initialized on start; forever has Soil:, Water:, an \"if\" and a \"pause\")" }, { th: "หมวด \"เซนเซอร์\": ลาก \"ความชื้นดิน\" ใส่ช่องตัวเลขใต้ Soil: และ \"ระดับน้ำ\" ใส่ช่องตัวเลขใต้ Water:", en: "\"Sensors\": drag \"soil moisture\" into the slot under Soil: and \"water level\" into the slot under Water:" }, { th: "\"ถ้า\" ตัวแรก: ระดับน้ำ < 10 แล้วใส่ \"ส่งเสียง\"", en: "First \"if\": water level < 10, then \"play tone\"" }, { th: "หมวด \"เงื่อนไข\": ลาก \"ถ้า ... ไม่เช่นนั้น\" ต่อใต้ (เหนือ \"หยุดรอ\") ตั้งเงื่อนไข ความชื้นดิน < 30", en: "\"Logic\": drag \"if ... else\" under it (above \"pause\") with: soil moisture < 30" }, { th: "ใส่ \"เซอร์โว\" P10 90 องศา ในส่วน \"ทำ\" (เปิดวาล์ว) และ 0 องศา ในส่วน \"ไม่เช่นนั้น\" (ปิด)", en: "Servo P10 90° in \"then\" (valve open) and 0° in \"else\" (closed)" }],
+    parts: ['oled', 'soil', 'water', 'servo'],
+    starter: ws(
+      onStart([servo(0), oledInit()]),
+      forever([oledClear(), oledStr('Soil:'), oledSlot(), oledNl(), oledStr('Water:'), oledSlot(), ifThen(null, []), pause(500)]),
+    ),
     solution: ws(
-      onStart([servo(0)]),
+      onStart([servo(0), oledInit()]),
       forever([
+        oledClear(), oledStr('Soil:'), oledNum(SOIL()), oledNl(), oledStr('Water:'), oledNum(WATER()),
         ifThen(cmp('LT', WATER(), 10), [beep()]),
         ifThen(cmp('LT', SOIL(), 30), [servo(90)], [servo(0)]),
+        pause(500),
       ]),
     ),
     checks: [
       { th: 'ดินแห้ง (20): วาล์วเปิด (90°)', en: 'Dry soil (20): valve opens (90°)' },
       { th: 'ดินชื้น (50): วาล์วปิด (0°)', en: 'Moist soil (50): valve closes (0°)' },
       { th: 'น้ำในถังเหลือน้อย (5): มีเสียงเตือน', en: 'Low tank (5): warning sound' },
+      { th: 'จอ OLED แสดงความชื้นดินและระดับน้ำตามจริง', en: 'The OLED shows the current soil moisture and water level' },
     ],
     plan: async (s) => {
       s.setSensor('water', 80);
       s.setSensor('soil', 20);
-      await s.advance(1000);
+      await s.advance(1500);
       const a = s.state.servos['P10'] === 90;
+      const shown = oledShows(s, 20) && oledShows(s, 80);
       s.setSensor('soil', 50);
-      await s.advance(1000);
+      await s.advance(1500);
       const b = s.state.servos['P10'] === 0 && s.state.beeps === 0;
       s.setSensor('water', 5);
-      await s.advance(1000);
-      return [a, b, s.state.beeps > 0];
+      await s.advance(1500);
+      return [a, b, s.state.beeps > 0, shown && oledShows(s, 50) && oledShows(s, 5)];
     },
   },
   {
     id: 'smartiot',
     title: { th: '8. ส่งข้อมูลขึ้น SmartIoT (จำลอง)', en: '8. Upload to SmartIoT (simulated)' },
     goal: {
-      th: 'เชื่อม WiFi และ SmartIoT แล้วส่งความชื้นดิน อุณหภูมิ ความชื้นอากาศ และแสง ทุก 5 วินาที',
-      en: 'Connect WiFi and SmartIoT, then upload soil moisture, temperature, humidity and light every 5 s.',
+      th: 'เชื่อม WiFi และ SmartIoT แล้วแสดงความชื้นดิน อุณหภูมิ ความชื้นอากาศ และแสงบนจอ OLED พร้อมส่งขึ้น SmartIoT ทุก 5 วินาที',
+      en: 'Connect WiFi and SmartIoT; show soil moisture, temperature, humidity and light on the OLED and upload them every 5 s.',
     },
-    hint: { th: 'ใส่บล็อกเชื่อมต่อใน "เมื่อเริ่มต้น" และบล็อก "ส่งข้อมูล" ใน "วนซ้ำ" พร้อมหยุดรอ 5000', en: 'Put the connect blocks in on start and the upload block in forever with pause 5000.' },
-    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เมื่อเริ่มต้น\" และ \"วนซ้ำ\" พร้อม \"หยุดรอ 5000\")", en: "Load the starter (\"on start\" and a \"forever\" with \"pause 5000\")" }, { th: "หมวด \"ขั้นสูง\" → \"IoT (จำลอง)\": ลาก \"เชื่อมต่อ WiFi\" ใส่ใน \"เมื่อเริ่มต้น\"", en: "\"Advanced\" → \"IoT (simulated)\": drag \"connect WiFi\" into \"on start\"" }, { th: "ลาก \"เชื่อมต่อ SmartIoT\" ต่อใต้ \"เชื่อมต่อ WiFi\"", en: "Drag \"connect SmartIoT\" under \"connect WiFi\"" }, { th: "ลาก \"ส่งข้อมูลไป SmartIoT\" ใส่ใน \"วนซ้ำ\" เหนือ \"หยุดรอ\"", en: "Drag \"upload to SmartIoT\" into \"forever\" above \"pause\"" }, { th: "ข้อมูล1 = ความชื้นดิน (ต้องเป็นตัวแรก) · 2 = BME280 อุณหภูมิ · 3 = BME280 ความชื้นอากาศ · 4 = ความเข้มแสง", en: "data1 = soil moisture (must be first) · 2 = BME280 temperature · 3 = BME280 humidity · 4 = light intensity" }],
-    parts: ['esp8266'],
-    starter: ws(onStart([]), forever([pause(5000)])),
+    hint: { th: 'ใส่บล็อกเชื่อมต่อใน "เมื่อเริ่มต้น" ส่วน "วนซ้ำ" ให้แสดงค่าบนจอ แล้ว "ส่งข้อมูล" ก่อน "หยุดรอ 5000"', en: 'Put the connect blocks in on start; in forever show the values, then upload before "pause 5000".' },
+    build: [{ th: "โหลดบล็อกตั้งต้น (มี \"เริ่มต้นจอ OLED\" ใน \"เมื่อเริ่มต้น\" และใน \"วนซ้ำ\" มีข้อความบนจอ 4 บรรทัด กับ \"หยุดรอ 5000\")", en: "Load the starter (\"initialize OLED\" on start; forever has 4 text lines for the OLED and \"pause 5000\")" }, { th: "หมวด \"ขั้นสูง\" → \"IoT (จำลอง)\": ลาก \"เชื่อมต่อ WiFi\" ต่อใต้ \"เริ่มต้นจอ OLED\"", en: "\"Advanced\" → \"IoT (simulated)\": drag \"connect WiFi\" under \"initialize OLED\"" }, { th: "ลาก \"เชื่อมต่อ SmartIoT\" ต่อใต้ \"เชื่อมต่อ WiFi\"", en: "Drag \"connect SmartIoT\" under \"connect WiFi\"" }, { th: "หมวด \"เซนเซอร์\": ใส่ช่องตัวเลขบนจอตามป้าย Soil: = ความชื้นดิน, Temp: = BME280 อุณหภูมิ, Humid: = BME280 ความชื้นอากาศ, Light: = ความเข้มแสง", en: "\"Sensors\": fill the OLED number slots by label: Soil: = soil moisture, Temp: = BME280 temperature, Humid: = BME280 humidity, Light: = light intensity" }, { th: "ลาก \"ส่งข้อมูลไป SmartIoT\" ใส่ใน \"วนซ้ำ\" เหนือ \"หยุดรอ\"", en: "Drag \"upload to SmartIoT\" into \"forever\" above \"pause\"" }, { th: "ข้อมูล1 = ความชื้นดิน (ต้องเป็นตัวแรก) · 2 = BME280 อุณหภูมิ · 3 = BME280 ความชื้นอากาศ · 4 = ความเข้มแสง", en: "data1 = soil moisture (must be first) · 2 = BME280 temperature · 3 = BME280 humidity · 4 = light intensity" }],
+    parts: ['oled', 'esp8266'],
+    starter: ws(
+      onStart([oledInit()]),
+      forever([
+        oledClear(), oledStr('Soil:'), oledSlot(), oledNl(), oledStr('Temp:'), oledSlot(), oledNl(),
+        oledStr('Humid:'), oledSlot(), oledNl(), oledStr('Light:'), oledSlot(), pause(5000),
+      ], 260),
+    ),
     solution: ws(
       onStart([
+        oledInit(),
         { type: 'i_wifi', inputs: { SSID: txt('my-wifi'), PASS: txt('password') } },
         { type: 'i_smartiot', inputs: { TOKEN: txt('token'), TOPIC: txt('topic') } },
       ]),
       forever([
+        oledClear(), oledStr('Soil:'), oledNum(SOIL()), oledNl(), oledStr('Temp:'), oledNum(bme('temperature_C')), oledNl(),
+        oledStr('Humid:'), oledNum(bme('humidity')), oledNl(), oledStr('Light:'), oledNum(LIGHT()),
         { type: 'i_upload', inputs: { D1: val(SOIL()), D2: val(bme('temperature_C')), D3: val(bme('humidity')), D4: val(LIGHT()) } },
         pause(5000),
-      ]),
+      ], 260),
     ),
     checks: [
       { th: 'เชื่อมต่อ SmartIoT สำเร็จ', en: 'SmartIoT connected' },
       { th: 'ส่งข้อมูลอย่างน้อย 2 ครั้งใน 20 วินาที', en: 'At least 2 uploads within 20 s' },
       { th: 'ค่าแรกที่ส่งคือความชื้นดิน', en: 'First value uploaded is soil moisture' },
+      { th: 'จอ OLED แสดงค่าเซนเซอร์ครบ 4 ค่า', en: 'The OLED shows all 4 sensor values' },
     ],
     plan: async (s) => {
-      s.setSensor('soil', 42);
+      const values = { soil: 42, temperature: 31, humidity: 73, light: 87 } as const;
+      s.setSensor('soil', values.soil);
+      s.setSensor('temperature', values.temperature);
+      s.setSensor('humidity', values.humidity);
+      s.setSensor('light', values.light);
       await s.advance(20000);
-      return [s.state.connected, s.state.uploads.length >= 2, s.state.uploads[0]?.[0] === 42];
+      return [
+        s.state.connected,
+        s.state.uploads.length >= 2,
+        s.state.uploads[0]?.[0] === 42,
+        Object.values(values).every((v) => oledShows(s, v)),
+      ];
     },
   },
 ];
