@@ -37,7 +37,8 @@ export default function App() {
   const [view, setView] = useState<View>('blocks');
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const [simOpen, setSimOpen] = useState(false);
+  // open from the start so students find it (not remembered: lab computers are shared); phones are too small
+  const [simOpen, setSimOpen] = useState(() => !window.matchMedia('(max-width: 600px)').matches);
   const [gen, setGen] = useState<GenResult>(EMPTY);
   const [reset, setReset] = useState(0);
   const [load, setLoad] = useState<LoadRequest | null>(null);
