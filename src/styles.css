@@ -394,6 +394,14 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .linkbtn:hover { color: var(--ink); }
 .hint-box { border-left: 3px solid var(--sand); padding: 6px 10px; background: color-mix(in srgb, var(--sand) 12%, transparent); border-radius: 0 8px 8px 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 .hint-box p { margin: 0; }
+.answer-steps { display: flex; flex-direction: column; gap: 8px; }
+.answer-text { display: flex; gap: 8px; align-items: flex-start; line-height: 1.9; }
+.answer-blocks { width: 100%; height: 80px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.answer-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* blocks added by this step of an answer */
+.answer-blocks .bk-new > .blocklyPath { stroke: #ffe600 !important; stroke-width: 4px !important; animation: bk-new 0.9s ease-in-out 3; }
+@keyframes bk-new { 50% { stroke-width: 9px; } }
+@media (prefers-reduced-motion: reduce) { .answer-blocks .bk-new > .blocklyPath { animation: none; } }
 
 /* ======== v7: select mode (marquee select + delete) ======== */
 .sel-toggle { position: absolute; top: 10px; right: 16px; z-index: 40; border-radius: 999px; padding: 6px 12px; background: var(--panel); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }

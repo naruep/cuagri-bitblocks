@@ -5,6 +5,7 @@ import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type
 import { FAILS_TO_UNLOCK, checkCounts, failedChecks, runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
+import AnswerSteps from './AnswerSteps';
 
 /** colour-code block / category names written in "quotes" with the same colour as their toolbox category */
 const CAT_RULES: [RegExp, CatId][] = [
@@ -330,11 +331,15 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
                 {hints === 3 && (
                   <>
                     <p><strong>{t.answer}</strong></p>
-                    <ol className="cstep">
-                      {practice.answer.map((a, k) => (
-                        <li key={k}><span className="cnum">{k + 1}</span><span><Rich text={a[lang]} /></span></li>
-                      ))}
-                    </ol>
+                    {practice.preview ? (
+                      <AnswerSteps key={lesson.id} lang={lang} states={practice.preview} renderText={(k) => <Rich text={practice.answer[k][lang]} />} />
+                    ) : (
+                      <ol className="cstep">
+                        {practice.answer.map((a, k) => (
+                          <li key={k}><span className="cnum">{k + 1}</span><span><Rich text={a[lang]} /></span></li>
+                        ))}
+                      </ol>
+                    )}
                   </>
                 )}
               </>

@@ -23,7 +23,11 @@ export interface Lesson {
   plan: (sim: Sim) => Promise<boolean[]>;
   /** set on self-practice challenges only: no build recipe or starter, passes are not remembered, and the
    *  answer (steps to read, nothing is loaded) unlocks after both hints and a few failed checks */
-  practice?: { level: L10n; after: number; hint2: L10n; answer: L10n[] };
+  practice?: {
+    level: L10n; after: number; hint2: L10n; answer: L10n[];
+    /** the program after each answer step, shown as a picture (same length as `answer`) */
+    preview?: object[];
+  };
 }
 
 /* ---------- tiny builders for Blockly serialization JSON ---------- */
@@ -346,6 +350,18 @@ const clearLeds = (): B => ({ type: 'mb_clear' });
 const varField = { VAR: { id: 'v_count' } };
 const ledsOn = (s: Sim) => s.state.leds.some((row) => row.some(Boolean));
 
+/** the night-light answer after each of its steps; the ids say which blocks are new (highlighted) */
+const nightLightSteps = (): object[] => {
+  const tag = (id: string, b: B): B => ({ ...b, id });
+  const light = () => tag('light', sensor('s_light', 'P1'));
+  return [1, 2, 3, 4, 5, 6].map((step) => {
+    const cond = step >= 3 ? tag('compare', cmp('LT', light(), 30)) : null;
+    const check = tag('if', ifThen(cond, step >= 4 ? [tag('icon', showIcon('Heart'))] : [], step >= 5 ? [tag('clear', clearLeds())] : []));
+    const body = step >= 6 ? [check, tag('pause', pause(200))] : step >= 2 ? [check] : [];
+    return ws(tag('forever', forever(body, 20)));
+  });
+};
+
 /** Different from the lessons: students start from an empty workspace and build the whole program.
  *  The solution blocks are only used by ?selftest; keep each practice.answer in step with them. */
 export const CHALLENGES: Lesson[] = [
@@ -380,6 +396,7 @@ export const CHALLENGES: Lesson[] = [
     practice: {
       level: EASY,
       after: 3,
+      preview: nightLightSteps(),
       answer: [
         { th: 'หมวด "พื้นฐาน": ลาก "วนซ้ำตลอดไป"', en: '"Basic": drag out "forever"' },
         { th: 'หมวด "เงื่อนไข": ใส่ "ถ้า" แบบที่มีส่วน "นอกเหนือจากนี้" (คือ ไม่เช่นนั้น) ไว้ข้างใน', en: '"Logic": put the "if" that has an "else" part inside it' },
