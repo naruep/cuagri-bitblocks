@@ -155,6 +155,8 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
     }
   };
   const passed = !!res && res.results.every(Boolean) && !res.error;
+  // an old result is cleared when the blocks change, so simCode is the program that was checked
+  const tip = res && !res.error ? lesson.tip?.(res.results, simCode) : null;
   const fails = failedChecks.get(lesson.id) ?? 0;
 
   // a plain function returning JSX (not a nested component): a nested component is a new type on every render,
@@ -241,7 +243,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
               </div>
             )}
             {res?.error && <div className="warn err">{t.err}: {res.error}</div>}
-            {res && !passed && !res.error && <div className="warn">{t.notYet}</div>}
+            {res && !passed && !res.error && <div className="warn">{tip ? <>💡 <Rich text={tip[lang]} /></> : t.notYet}</div>}
             {passed && (
               <div className="okbox cheer">
                 <strong>🎉 {t.pass}</strong>

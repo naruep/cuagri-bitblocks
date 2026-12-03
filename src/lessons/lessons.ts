@@ -21,6 +21,8 @@ export interface Lesson {
   checks: L10n[];
   /** drives the simulator and returns one boolean per check */
   plan: (sim: Sim) => Promise<boolean[]>;
+  /** advice for a common mistake, shown with a failed check */
+  tip?: (results: boolean[], simCode: string) => L10n | null;
   /** set on self-practice challenges only: no build recipe or starter, passes are not remembered, and the
    *  answer (steps to read, nothing is loaded) unlocks after both hints and a few failed checks */
   practice?: {
@@ -393,6 +395,14 @@ export const CHALLENGES: Lesson[] = [
       await s.advance(6000);
       return [a, b, !ledsOn(s)];
     },
+    // the icon stays lit and the program clears the OLED instead of the LEDs
+    tip: ([, lit, offAgain], code) =>
+      lit && !offAgain && code.includes('rt.oledClear()') && !code.includes('rt.clearLeds()')
+        ? {
+            th: 'จอ LED บน micro:bit กับจอ OLED เป็นคนละจอ: "ล้างจอ OLED" ไม่ทำให้ไอคอนดับ ลองใช้ "ล้างหน้าจอ LED" จากหมวด "พื้นฐาน"',
+            en: 'The micro:bit LEDs and the OLED are different screens: "clear OLED" does not turn the icon off. Try "clear LED screen" from "Basic".',
+          }
+        : null,
     practice: {
       level: EASY,
       after: 3,
