@@ -336,7 +336,7 @@ export default function App() {
               <button onClick={() => { fileRef.current?.click(); closeMenu(); }}>📂 {t('importFile')}</button>
               <button onClick={() => { exportProject(); closeMenu(); }}>💾 {t('exportFile')}</button>
               <hr />
-              <button onClick={() => { void askConfirm('reset', t('confirmResetProgress')).then((ok) => ok && resetProgress()); closeMenu(); }}>♻ {t('resetProgress')}</button>
+              <button onClick={() => { void askConfirm('reset', t('confirmResetProgress')).then((ok) => ok && resetProgress()); closeMenu(); }}>♻️ {t('resetProgress')}</button>
               <button onClick={() => { void askConfirm('handover', t('confirmHandover')).then((ok) => ok && startFresh()); closeMenu(); }}>👤 {t('handover')}</button>
             </div>
           </details>
