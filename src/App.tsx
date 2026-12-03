@@ -48,6 +48,8 @@ export default function App() {
   const [wiringParts, setWiringParts] = useState<ModuleId[] | undefined>();
   /** lesson the sensor guide was opened from (shows the way back to it) */
   const [returnTo, setReturnTo] = useState<string | undefined>();
+  /** portrait tablets show the right dock as a bottom sheet; this makes it cover the screen */
+  const [sheetFull, setSheetFull] = useState(false);
   const [installEv, setInstallEv] = useState<InstallEvent | null>(null);
   const wsRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -211,6 +213,9 @@ export default function App() {
     }
     setDrawer(null); // the lessons panel re-reads its progress the next time it opens
   };
+  useEffect(() => {
+    if (!drawer) setSheetFull(false);
+  }, [drawer]);
   // On narrow screens two docks would squeeze the blocks away, so only one dock is open at a time.
   const isNarrow = () => window.matchMedia('(max-width: 1100px)').matches;
   const toggleDrawer = (d: Exclude<Drawer, null>) => {
@@ -231,6 +236,7 @@ export default function App() {
   /** from the sensor guide on to the lesson's "Build" step */
   const goBuild = () => {
     if (returnTo) saveLessonState(returnTo, 1);
+    setSheetFull(false); // the build steps are followed with the blocks in view
     setDrawer('lessons');
   };
   /** lesson step "Test": show the simulator and run the current program */
@@ -341,7 +347,7 @@ export default function App() {
 
         {/* Lessons / wiring dock (right). Each dock has its own header row so ✕ never covers the scrollbar. */}
         {drawer && (
-          <aside className="dock dock-right" aria-label={drawer}>
+          <aside className={`dock dock-right ${sheetFull ? 'full' : ''}`} aria-label={drawer}>
             <div className="drawer-head">
               <strong>{drawer === 'lessons' ? t('tabLessons') : t('tabWiring')}</strong>
               {drawer === 'wiring' && backLesson && (
@@ -350,6 +356,10 @@ export default function App() {
                   <span>{t('backToLesson')} {LESSONS.indexOf(backLesson) + 1}</span>
                 </button>
               )}
+              <button className="icon-btn sheet-toggle" onClick={() => setSheetFull((f) => !f)} aria-pressed={sheetFull}
+                title={t(sheetFull ? 'shrinkPanel' : 'expandPanel')} aria-label={t(sheetFull ? 'shrinkPanel' : 'expandPanel')}>
+                {sheetFull ? '▾' : '▴'}
+              </button>
               <button className="icon-btn" onClick={() => setDrawer(null)} aria-label={t('close')}>✕</button>
             </div>
             {/* keyed so each panel has its own scroll position */}

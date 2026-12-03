@@ -234,6 +234,7 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .drawer-body { padding-top: 0; }
 .drawer .panel { overflow: visible; }
 .drawer-close { display: none; }
+.sheet-toggle { display: none; }
 /* sensor guide opened from a lesson: the way back sits in the header, right after the title (away from ✕) */
 .backbtn { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; white-space: nowrap; font-size: 13px; font-weight: 600; border-color: var(--terq); background: color-mix(in srgb, var(--terq) 14%, var(--panel)); }
 .tobuild { justify-content: center; width: 100%; }
@@ -582,3 +583,70 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 .s4-go { flex: none; padding: 6px 12px; font-size: 14px; white-space: nowrap; }
 .bk { background: color-mix(in srgb, var(--bk) 18%, transparent); border: 1px solid color-mix(in srgb, var(--bk) 75%, transparent); border-radius: 6px; padding: 0 6px; font-weight: 600; }
 .cstep li { line-height: 1.9; }
+
+/* ======== iPad ======== */
+/* portrait tablet: lessons / sensor guide as a bottom sheet, so the blocks stay in view */
+@media (min-width: 601px) and (max-width: 900px) and (min-height: 700px) {
+  .dock-right { position: static; width: 100%; height: 50%; border-left: 0; border-top: 2px solid var(--terq); }
+  .dock-right.full { position: absolute; inset: 0; height: auto; border-top: 0; }
+  .dock-right .sheet-toggle { display: inline-block; margin-left: auto; }
+  .drawer-head .backbtn + .sheet-toggle { margin-left: 0; }
+  .dock-right:not(.full) .wire-svg { max-height: 32vh; }
+  /* e.g. after rotating from landscape with both docks open */
+  .ide:has(> .dock-right) > .dock-left { display: none; }
+}
+/* the app name does not fit beside the buttons below this width */
+@media (max-width: 960px) { .brand .app-name { display: none; } }
+/* finger-sized targets on touch tablets (computers and phones keep their sizes) */
+@media (pointer: coarse) and (min-width: 601px) {
+  .topbar .nav, .topbar .seg button, .modes > button, .codemenu > summary { min-height: 44px; }
+  .icon-nav, .topbar summary.icon-nav { width: 44px; height: 44px; }
+  .icon-btn { min-width: 44px; min-height: 44px; }
+  .menu-pop button, .menu-pop .btn { min-height: 44px; }
+  .lnum, .round { width: 44px; height: 44px; }
+  .bottombar .export-btn, .export-more > summary, .bb-btn, .bottombar .name-input { min-height: 44px; }
+  .part, .s4-head, .s4-body button, .s4-go, .linkbtn, .backbtn, .ipad-guide .more summary { min-height: 44px; }
+  .dots { gap: 22px; }
+  .dot { position: relative; }
+  .dot::after { content: ''; position: absolute; inset: -12px; }
+}
+
+/* iPad guide: one step at a time */
+.bt-steps { display: flex; flex-direction: column; gap: 8px; }
+.bt-dots, .bt-nav { display: flex; justify-content: center; gap: 8px; }
+.bt-dot { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.bt-dot.on { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); }
+.bt-nav button { min-height: 44px; min-width: 120px; }
+.bt-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 170px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.bt-card p { margin: 0; line-height: 1.5; }
+.bt-icon { font-size: 40px; line-height: 1.2; }
+.bt-press { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
+.bt-press b { display: inline-block; padding: 3px 12px; border-radius: 8px; background: var(--brand); color: var(--brand-ink); font-size: 13px; }
+.bt-alt { font-size: 13px; color: var(--muted); }
+.bt-anim { width: 100%; max-width: 320px; }
+.bt-board { fill: #222; stroke: var(--terq); stroke-width: 2; }
+.bt-usb { fill: #c8cdd2; }
+.bt-reset { fill: #ffb300; stroke: #fff; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: bt-push 6s infinite; }
+.bt-tap { fill: none; stroke: #ffb300; stroke-width: 3; opacity: 0; animation: bt-ring 6s infinite; }
+.bt-count { fill: #fff; font: 700 22px system-ui, sans-serif; opacity: .2; }
+.bt-count.c1 { animation: bt-c1 6s infinite; }
+.bt-count.c2 { animation: bt-c2 6s infinite; }
+.bt-count.c3 { animation: bt-c3 6s infinite; }
+.bt-arrow { fill: var(--terq); font: 700 22px system-ui, sans-serif; }
+.bt-label { fill: var(--ink); font-size: 12px; }
+.bt-led { fill: #4a1d1d; animation: bt-fill 6s infinite; }
+.bt-logo { opacity: 0; animation: bt-show 6s infinite; }
+.bt-logo rect { fill: #222; }
+.bt-logo path { fill: none; stroke: #ff3b30; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+/* presses at 5%, 17%, 29%; LEDs fill 40-62%; logo 63-95% */
+@keyframes bt-push { 5%, 17%, 29% { transform: scale(.7); } 0%, 11%, 23%, 35%, 100% { transform: scale(1); } }
+@keyframes bt-ring { 5%, 17%, 29% { opacity: 1; } 0%, 11%, 23%, 35%, 100% { opacity: 0; } }
+@keyframes bt-c1 { 0%, 4% { opacity: .2; } 5%, 95% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes bt-c2 { 0%, 16% { opacity: .2; } 17%, 95% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes bt-c3 { 0%, 28% { opacity: .2; } 29%, 95% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes bt-fill { 0%, 38% { fill: #4a1d1d; } 45%, 62% { fill: #ff3b30; } 70%, 100% { fill: #4a1d1d; } }
+@keyframes bt-show { 0%, 62% { opacity: 0; } 65%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .bt-reset, .bt-tap, .bt-count, .bt-led, .bt-logo { animation: none; }
+  .bt-count, .bt-logo { opacity: 1; }
+}

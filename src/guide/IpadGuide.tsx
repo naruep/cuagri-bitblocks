@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import type { Lang } from '../i18n';
+import { iosWithoutChrome } from '../device';
 
 /**
  * Short "how do I get my program onto the board" guides (computer = USB, iPad = Bluetooth).
  * iPad steps follow the official guide https://support.microbit.org/support/solutions/articles/19000117215
  * (an iPad cannot use a USB cable, so the micro:bit iOS app sends the program over Bluetooth; the hand-over
- * from MakeCode to the app only works from Chrome, not Safari).
+ * from MakeCode to the app only works from Chrome, not Safari; Bluetooth mode = reset x3, or hold A+B and press
+ * reset, and the LEDs fill and then show the Bluetooth logo; the article describes no pairing pattern).
  */
 type L = { th: string; en: string };
 type Step = { icon: string; th: string; en: string };
@@ -29,15 +32,24 @@ const STEPS_PC: L[] = [
   { th: 'เปิด MakeCode → นำเข้า (Import) → เลือกไฟล์ที่ได้ (extension ติดตั้งให้เอง ต้องมีอินเทอร์เน็ต)', en: 'Open MakeCode → Import → pick the file (the extension installs itself; internet needed).' },
   { th: 'ต่อสาย USB แล้วกด Download ใน MakeCode', en: 'Plug in the USB cable and press Download in MakeCode.' },
 ];
-const STEPS_IPAD: L[] = [
-  { th: 'กด ดาวน์โหลดโปรเจกต์ ด้านล่าง', en: 'Press Download project below.' },
-  { th: 'เปิด MakeCode ใน Chrome → นำเข้า (extension ติดตั้งให้เอง) → Download → Open', en: 'In Chrome open MakeCode → Import (extension installs itself) → Download → Open.' },
-  { th: 'ในแอป micro:bit กด Download', en: 'In the micro:bit app press Download.' },
-  { th: 'บนบอร์ดกดรีเซ็ต 3 ครั้ง (ขึ้นโลโก้ Bluetooth) แล้วจับคู่', en: 'On the board press reset 3 times (Bluetooth logo), then pair.' },
+type IpadStep = L & { icon: string; press?: string[] };
+const STEPS_IPAD: IpadStep[] = [
+  { icon: '🧩', th: 'ใน BitBlocks กดปุ่มดาวน์โหลดโปรเจกต์ (ได้ไฟล์ .mkcd)', en: 'In BitBlocks press Download project (you get a .mkcd file).' },
+  { icon: '🌐', th: 'เปิด MakeCode ด้วย Chrome แล้วนำเข้าไฟล์นั้น (extension ติดตั้งให้เอง ต้องมีอินเทอร์เน็ต)', en: 'Open MakeCode in Chrome and import that file (the extension installs itself; internet needed).', press: ['Import'] },
+  { icon: '📤', th: 'ใน MakeCode กด Download แล้วกด Download อีกครั้งในกล่องที่ขึ้นมา จากนั้นกด Open เพื่อเปิดแอป micro:bit', en: 'In MakeCode press Download, press Download again in the box that appears, then Open to switch to the micro:bit app.', press: ['Download', 'Download', 'Open'] },
+  { icon: '📲', th: 'ในแอป micro:bit กด Download แล้วทำตามที่หน้าจอบอก', en: 'In the micro:bit app press Download and follow the screen.', press: ['Download'] },
+  { icon: '🟩', th: 'บนบอร์ดกดปุ่มรีเซ็ต (ด้านหลัง) 3 ครั้ง ไฟ LED จะติดเต็มแล้วขึ้นโลโก้ Bluetooth จากนั้นรอให้ส่งเสร็จ', en: 'On the board press the reset button (on the back) 3 times. The LEDs fill, then show the Bluetooth logo; wait for the transfer to finish.' },
 ];
 
 const T = {
   title: { th: 'ส่งโปรแกรมจาก iPad ไปยัง micro:bit', en: 'Send a program from an iPad to the micro:bit' } as L,
+  chrome: { th: 'ถ้ากำลังใช้ Safari ให้เปลี่ยนเป็น Chrome ก่อนเปิด MakeCode (Safari ส่งโปรแกรมเข้าแอป micro:bit ไม่ได้)', en: 'If you are using Safari, switch to Chrome before opening MakeCode (Safari cannot hand over to the micro:bit app).' } as L,
+  step: { th: 'ขั้นที่', en: 'Step' } as L,
+  prev: { th: 'ก่อนหน้า', en: 'Previous' } as L,
+  next: { th: 'ถัดไป', en: 'Next' } as L,
+  back: { th: 'ด้านหลังบอร์ด', en: 'Back of the board' } as L,
+  front: { th: 'ด้านหน้าบอร์ด', en: 'Front of the board' } as L,
+  alt: { th: 'ไม่ขึ้นโลโก้? กด A+B ค้างไว้ แล้วกดรีเซ็ต 1 ครั้ง ค้าง A+B จนไฟติดครบ', en: 'No logo? Hold A+B, press reset once, and keep holding A+B until all LEDs light.' } as L,
   why: { th: 'iPad ไม่มีช่อง USB จึงส่งผ่านแอป micro:bit ทางบลูทูธ', en: 'An iPad has no USB, so the program goes through the micro:bit app over Bluetooth.' } as L,
   onceTitle: { th: 'เตรียมครั้งเดียว', en: 'One-time setup' } as L,
   once: [
@@ -48,7 +60,7 @@ const T = {
   ] as L[],
   fixTitle: { th: 'ส่งไม่สำเร็จ?', en: 'Not working?' } as L,
   fix: [
-    { th: 'ต้องกดรีเซ็ต 3 ครั้งใหม่ทุกครั้งที่ส่ง (หรือกด A+B ค้างแล้วกดรีเซ็ต)', en: 'Enter Bluetooth mode again every time (reset ×3, or hold A+B and press reset).' },
+    { th: 'ต้องเข้าโหมด Bluetooth ใหม่ทุกครั้งที่ส่ง (รีเซ็ต 3 ครั้ง หรือกด A+B ค้างแล้วกดรีเซ็ต)', en: 'Enter Bluetooth mode again every time (reset ×3, or hold A+B and press reset).' },
     { th: 'เปลี่ยนถ่านใหม่', en: 'Replace the batteries.' },
     { th: 'ให้อาจารย์ลงโปรแกรมใหม่จากคอมพิวเตอร์ 1 ครั้ง แล้วลองอีกครั้ง', en: 'Ask the teacher to flash a fresh program from a computer once, then retry.' },
     { th: 'โปรเจกต์ที่ใช้ OLED/RTC/WiFi ต้องมีอินเทอร์เน็ตตอนนำเข้า', en: 'Projects with OLED/RTC/WiFi need internet while importing.' },
@@ -79,6 +91,64 @@ function Steps({ steps, lang }: { steps: L[]; lang: Lang }) {
   );
 }
 
+/** the board entering Bluetooth mode: three presses on reset, the LEDs fill, then the Bluetooth logo (schematic) */
+function ResetAnim({ lang }: { lang: Lang }) {
+  return (
+    <svg className="bt-anim" viewBox="0 0 320 150" role="img" aria-label={STEPS_IPAD[4][lang]}>
+      <rect x="10" y="20" width="130" height="104" rx="10" className="bt-board" />
+      <rect x="58" y="14" width="34" height="18" rx="3" className="bt-usb" />
+      <circle cx="116" cy="38" r="11" className="bt-reset" />
+      <circle cx="116" cy="38" r="17" className="bt-tap" />
+      {[1, 2, 3].map((n) => (
+        <text key={n} x={44 + (n - 1) * 31} y="88" textAnchor="middle" className={`bt-count c${n}`}>{n}</text>
+      ))}
+      <text x="75" y="142" textAnchor="middle" className="bt-label">{T.back[lang]}</text>
+      <text x="160" y="78" textAnchor="middle" className="bt-arrow">→</text>
+      <rect x="180" y="20" width="130" height="104" rx="10" className="bt-board" />
+      {Array.from({ length: 25 }, (_, i) => (
+        <rect key={i} x={211 + (i % 5) * 15} y={38 + Math.floor(i / 5) * 15} width="8" height="11" rx="2" className="bt-led" />
+      ))}
+      <g className="bt-logo">
+        <rect x="205" y="32" width="80" height="80" rx="8" />
+        <path d="M229 54 L261 90 L245 104 L245 40 L261 54 L229 90" />
+      </g>
+      <text x="245" y="142" textAnchor="middle" className="bt-label">{T.front[lang]}</text>
+    </svg>
+  );
+}
+
+/** one step at a time, so students can follow along while switching between apps */
+function IpadSteps({ lang }: { lang: Lang }) {
+  const [i, setI] = useState(0);
+  const s = STEPS_IPAD[i];
+  const last = STEPS_IPAD.length - 1;
+  return (
+    <div className="bt-steps">
+      <div className="bt-dots" role="group" aria-label={T.step[lang]}>
+        {STEPS_IPAD.map((_, k) => (
+          <button key={k} className={`bt-dot ${k === i ? 'on' : ''}`} onClick={() => setI(k)} aria-label={`${T.step[lang]} ${k + 1}`} aria-current={k === i}>{k + 1}</button>
+        ))}
+      </div>
+      <div className="bt-card" aria-live="polite">
+        {i === last ? <ResetAnim lang={lang} /> : <span className="bt-icon" aria-hidden>{s.icon}</span>}
+        {s.press && (
+          <div className="bt-press">
+            {s.press.map((label, k) => (
+              <span key={k}>{k > 0 && <span className="flow-arrow">→</span>}<b>{label}</b></span>
+            ))}
+          </div>
+        )}
+        <p>{s[lang]}</p>
+        {i === last && <p className="bt-alt">{T.alt[lang]}</p>}
+      </div>
+      <div className="bt-nav">
+        <button onClick={() => setI(i - 1)} disabled={i === 0}>‹ {T.prev[lang]}</button>
+        <button className="primary" onClick={() => setI(i + 1)} disabled={i === last}>{T.next[lang]} ›</button>
+      </div>
+    </div>
+  );
+}
+
 export function PcGuide({ lang }: { lang: Lang }) {
   return (
     <div className="ipad-guide">
@@ -92,9 +162,11 @@ export default function IpadGuide({ lang, compact = false }: { lang: Lang; compa
   return (
     <div className="ipad-guide">
       {!compact && <h4>📱 {T.title[lang]}</h4>}
-      <Flow steps={FLOW_IPAD} lang={lang} />
+      {/* the export dialog is short on a landscape iPad: the overview stays in the help dialog only */}
+      {!compact && <Flow steps={FLOW_IPAD} lang={lang} />}
       <p className="hint">{T.why[lang]}</p>
-      <Steps steps={STEPS_IPAD} lang={lang} />
+      {iosWithoutChrome() && <div className="warn">⚠️ {T.chrome[lang]}</div>}
+      <IpadSteps lang={lang} />
 
       <details className="more">
         <summary>{T.onceTitle[lang]}</summary>
