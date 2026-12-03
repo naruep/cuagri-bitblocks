@@ -310,9 +310,10 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
         className={`sel-toggle ${selectMode ? 'on' : ''}`}
         onClick={() => (selectMode ? leaveSelectMode() : setSelectMode(true))}
         aria-pressed={selectMode}
-        title={t('selectMode')}
+        title={t('selectTip')}
+        aria-label={t('selectMode')}
       >
-        ⬚ <span className="lbl">{t('selectMode')}</span>
+        <Icon name="select" size={18} /> <span className="lbl lbl-th">{t('selectMode')}</span>
       </button>
       {selectMode && (
         <div className="sel-bar" role="status">

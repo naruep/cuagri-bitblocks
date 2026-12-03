@@ -410,8 +410,10 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .answer-blocks .bk-new > .blocklyPath { animation: none; } }
 
 /* ======== v7: select mode (marquee select + delete) ======== */
-.sel-toggle { position: absolute; top: 10px; right: 16px; z-index: 40; border-radius: 999px; padding: 6px 12px; background: var(--panel); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
-.sel-toggle.on { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); font-weight: 700; }
+.sel-toggle { position: absolute; top: 10px; right: 16px; z-index: 40; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 14px 6px 11px; font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--panel); border: 2px solid var(--terq); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.sel-toggle .svg-icon { color: var(--terq); }
+.sel-toggle.on { background: var(--terq); color: var(--brand-ink); }
+.sel-toggle.on .svg-icon { color: inherit; }
 .sel-bar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--terq); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); font-size: 14px; }
 .sel-bar .danger { background: #e5393a; border-color: #e5393a; color: #fff; font-weight: 700; }
 .sel-bar .danger:disabled { opacity: .45; }
@@ -621,6 +623,7 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
   .menu-pop button, .menu-pop .btn { min-height: 44px; }
   .round { width: 44px; height: 44px; }
   .lnum, .lesson-tabs button { height: 44px; }
+  .sel-toggle { min-width: 44px; min-height: 44px; justify-content: center; }
   .bottombar .export-btn, .export-more > summary, .bb-btn, .bottombar .name-input { min-height: 44px; }
   .part, .s4-head, .s4-body button, .s4-go, .linkbtn, .backbtn, .ipad-guide .more summary { min-height: 44px; }
   .dots { gap: 22px; }

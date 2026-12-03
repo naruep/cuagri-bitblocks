@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 /** Small hand-drawn SVG icons (24x24) so they centre exactly, unlike text glyphs whose position depends on the font. */
-export type IconName = 'download' | 'dots' | 'undo' | 'redo' | 'plus' | 'minus' | 'save' | 'folder' | 'search';
+export type IconName = 'download' | 'dots' | 'undo' | 'redo' | 'plus' | 'minus' | 'save' | 'folder' | 'search' | 'select';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -38,6 +38,12 @@ const BODY: Record<IconName, ReactElement> = {
       <path d="M5 3h11l3 3v15H5z" {...S} />
       <path d="M8 3v5h7V3" {...S} />
       <path d="M8 21v-7h8v7" {...S} />
+    </>
+  ),
+  select: (
+    <>
+      <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" {...S} />
+      <path d="M8 12.5l3 3 5-6.5" {...S} />
     </>
   ),
   search: (
