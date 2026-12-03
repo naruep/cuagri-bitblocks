@@ -87,6 +87,8 @@ const th: Dict = {
   menu: 'เมนู',
   save: 'บันทึก',
   newProject: 'โปรเจกต์ใหม่',
+  handover: 'เริ่มใหม่สำหรับคนถัดไป',
+  confirmHandover: 'จะลบบล็อก ชื่อโปรเจกต์ และความคืบหน้าบทเรียนในเครื่องนี้ทั้งหมด กู้คืนไม่ได้ ถ้ายังต้องการงาน ให้ยกเลิกแล้วกด "บันทึกไฟล์" ก่อน (ภาษาและธีมคงเดิม)',
   confirmNew: 'ล้างบล็อกทั้งหมดและเริ่มใหม่?',
 
   // categories
@@ -232,6 +234,8 @@ const en: Dict = {
   menu: 'Menu',
   save: 'Save',
   newProject: 'New project',
+  handover: 'Start fresh for the next person',
+  confirmHandover: 'This removes all blocks, the project name and lesson progress on this device. It cannot be undone. To keep your work, cancel and use "Save file" first. (Language and theme stay.)',
   confirmNew: 'Clear all blocks and start over?',
 
   catBasic: 'Basic',

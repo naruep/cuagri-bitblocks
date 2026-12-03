@@ -1,7 +1,7 @@
 import { askConfirm } from './dialog';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import * as Blockly from 'blockly';
-import Editor, { type LoadRequest } from './Editor';
+import Editor, { STORE, type LoadRequest } from './Editor';
 import { initialLang, makeT, type Lang } from './i18n';
 import { blockLabel } from './blocks/kit';
 import type { GenResult } from './blocks/generator';
@@ -218,6 +218,15 @@ export default function App() {
     }
     setDrawer(null); // the lessons panel re-reads its progress the next time it opens
   };
+  /** shared classroom computers: wipe one person's work (language and theme are the machine's) */
+  const startFresh = () => {
+    try {
+      for (const key of [STORE, 'cuagri.name', 'cuagri.done', 'cuagri.lesson']) localStorage.removeItem(key);
+    } catch {
+      /* ignore */
+    }
+    location.reload(); // also drops undo history, the simulator and the check counts held in memory
+  };
   useEffect(() => {
     if (!drawer) setSheetFull(false);
   }, [drawer]);
@@ -319,6 +328,7 @@ export default function App() {
               <button onClick={() => { exportProject(); closeMenu(); }}>💾 {t('exportFile')}</button>
               <hr />
               <button onClick={() => { void askConfirm('reset', t('confirmResetProgress')).then((ok) => ok && resetProgress()); closeMenu(); }}>♻ {t('resetProgress')}</button>
+              <button onClick={() => { void askConfirm('handover', t('confirmHandover')).then((ok) => ok && startFresh()); closeMenu(); }}>👤 {t('handover')}</button>
             </div>
           </details>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => void importProject(e.target.files?.[0])} />

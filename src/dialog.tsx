@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 /** Friendly confirm popup that replaces window.confirm. `await askConfirm(...)` resolves true / false. */
-export type ConfirmKind = 'replace' | 'new' | 'delete' | 'reset';
+export type ConfirmKind = 'replace' | 'new' | 'delete' | 'reset' | 'handover';
 
 type Req = { kind: ConfirmKind; message: string; resolve: (ok: boolean) => void };
 
@@ -31,6 +31,7 @@ const TEXT = {
     new: { icon: '🆕', title: 'เริ่มโปรเจกต์ใหม่?', ok: 'ใช่ เริ่มใหม่', tone: 'warn' },
     delete: { icon: '🗑️', title: 'ลบบล็อกที่เลือก?', ok: 'ลบเลย', tone: 'danger' },
     reset: { icon: '♻️', title: 'ล้างความคืบหน้า?', ok: 'ล้างเลย', tone: 'danger' },
+    handover: { icon: '👤', title: 'เริ่มใหม่สำหรับคนถัดไป?', ok: 'ล้างทั้งหมด', tone: 'danger' },
     hint: 'งานที่ทำไว้จะหายไป',
   },
   en: {
@@ -39,6 +40,7 @@ const TEXT = {
     new: { icon: '🆕', title: 'Start a new project?', ok: 'Yes, start over', tone: 'warn' },
     delete: { icon: '🗑️', title: 'Delete the selected blocks?', ok: 'Delete', tone: 'danger' },
     reset: { icon: '♻️', title: 'Clear your progress?', ok: 'Clear', tone: 'danger' },
+    handover: { icon: '👤', title: 'Start fresh for the next person?', ok: 'Clear everything', tone: 'danger' },
     hint: 'Your current work will be lost',
   },
 } as const;
