@@ -1,8 +1,8 @@
 import { askConfirm } from '../dialog';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons';
-import { FAILS_TO_UNLOCK, failedChecks, runLessonChecks, type CheckResult } from './runner';
+import { FAILS_TO_UNLOCK, checkCounts, failedChecks, runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
 
@@ -42,7 +42,9 @@ const T = {
     s4: 'ระบบจะลองโปรแกรมของคุณกับสถานการณ์เหล่านี้', s4btn: 'ตรวจงาน', s4empty: 'ยังไม่มีบล็อกให้ตรวจ',
     next: 'ถัดไป', help: 'ต้องการคำแนะนำ?', hintLabel: 'คำแนะนำ', solution: 'ยังไม่เข้าใจ? ดูเฉลย',
     confirmLoad: 'โหลดบล็อกตั้งต้นจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?', confirmSol: 'โหลดเฉลยจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?',
-    pass: 'ผ่านทุกข้อ! ยอดเยี่ยม', notYet: 'ยังไม่ครบ ลองแก้บล็อกแล้วตรวจอีกครั้ง', err: 'เกิดข้อผิดพลาด', nextLesson: 'บทถัดไป', done: 'ผ่านแล้ว', lesson: 'บทที่',
+    checking: 'กำลังตรวจ…', pass: 'ผ่านทุกข้อ! ยอดเยี่ยม',
+    score: (n: number, ok: number, all: number) => `ตรวจครั้งที่ ${n} · ผ่าน ${ok} จาก ${all} ข้อ`,
+    notYet: 'ยังไม่ครบ ลองแก้บล็อกแล้วตรวจอีกครั้ง', err: 'เกิดข้อผิดพลาด', nextLesson: 'บทถัดไป', done: 'ผ่านแล้ว', lesson: 'บทที่',
     lessons: 'บทเรียน', practice: 'ฝึกเอง', level: 'ระดับ', after: 'ทำหลังเรียนบทที่', startPractice: 'เริ่มทำโจทย์',
     practiceSteps: ['ต่อเซนเซอร์', 'เขียนบล็อกเอง', 'ตรวจงาน'],
     p2: 'กด "เริ่มทำโจทย์" ด้านบนเพื่อเปิดพื้นที่ว่าง แล้วต่อบล็อกเองทั้งหมด ลองรันในตัวจำลองได้ตลอด',
@@ -59,7 +61,9 @@ const T = {
     s4: 'The app tries your program against these situations', s4btn: 'Check my work', s4empty: 'No blocks to check yet',
     next: 'Next', help: 'Need help?', hintLabel: 'Hint', solution: 'Still stuck? Show solution',
     confirmLoad: 'Loading the starter replaces your current blocks. Continue?', confirmSol: 'Loading the solution replaces your current blocks. Continue?',
-    pass: 'All checks passed! Great job', notYet: 'Not yet. Adjust your blocks and check again.', err: 'Error', nextLesson: 'Next lesson', done: 'Done', lesson: 'Lesson',
+    checking: 'Checking…', pass: 'All checks passed! Great job',
+    score: (n: number, ok: number, all: number) => `Check #${n} · ${ok} of ${all} passed`,
+    notYet: 'Not yet. Adjust your blocks and check again.', err: 'Error', nextLesson: 'Next lesson', done: 'Done', lesson: 'Lesson',
     lessons: 'Lessons', practice: 'Practice', level: 'Level', after: 'Try after lesson', startPractice: 'Start challenge',
     practiceSteps: ['Sensors', 'Build it yourself', 'Check'],
     p2: 'Press "Start challenge" above for an empty workspace, then build the whole program yourself. Run it in the simulator any time',
@@ -98,6 +102,9 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   /** 0 = closed, 1 = hint, 2 = second hint, 3 = answer (2 and 3: challenges only) */
   const [hints, setHints] = useState(0);
   const [done, setDone] = useState<string[]>(loadDone);
+  const [checking, setChecking] = useState(false);
+  /** bumped to drop a check that is still running */
+  const runRef = useRef(0);
   const lesson: Lesson = lessonById(id) ?? LESSONS[0];
   const practice = lesson.practice;
   const group = practice ? CHALLENGES : LESSONS;
@@ -109,15 +116,30 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
 
   useEffect(() => saveLessonState(id, step), [id, step]);
 
+  const clearResult = () => {
+    runRef.current++;
+    setRes(null);
+    setChecking(false);
+  };
+  // an old result must not look like the verdict on blocks that have changed since
+  useEffect(clearResult, [simCode]);
+
   const pick = (l: Lesson) => {
     setId(l.id);
     setStep(0);
-    setRes(null);
+    clearResult();
     setHints(0);
   };
 
   const check = async () => {
-    const r = await runLessonChecks(lesson, simCode);
+    const run = ++runRef.current;
+    setRes(null);
+    setChecking(true);
+    // the simulator answers instantly: wait a moment so that checking the same blocks again is visible
+    const [r] = await Promise.all([runLessonChecks(lesson, simCode), new Promise((ok) => setTimeout(ok, 500))]);
+    if (run !== runRef.current) return;
+    setChecking(false);
+    checkCounts.set(lesson.id, (checkCounts.get(lesson.id) ?? 0) + 1);
     if (practice && (r.error || !r.results.every(Boolean))) failedChecks.set(lesson.id, (failedChecks.get(lesson.id) ?? 0) + 1);
     setRes(r);
     // challenge passes are not remembered: classroom computers are shared
@@ -138,7 +160,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   // so React would replace the button each time and swallow clicks while the simulator keeps re-rendering the app
   const startLesson = () => {
     void askConfirm('replace', practice ? t.confirmEmpty : t.confirmLoad).then((ok) => {
-      if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); setRes(null); setStep(1); }
+      if (ok) { onLoad(lesson.starter, needsAdvanced(lesson)); clearResult(); setStep(1); }
     });
   };
 
@@ -209,9 +231,14 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
               ))}
             </ul>
             <div className="row">
-              <button className="primary" onClick={check} disabled={!simCode}>✔ {t.s4btn}</button>
+              <button className="primary" onClick={check} disabled={!simCode || checking}>✔ {checking ? t.checking : t.s4btn}</button>
               {!simCode && <span className="muted small">{t.s4empty}</span>}
             </div>
+            {res && (
+              <div className="small" role="status">
+                <strong>{t.score(checkCounts.get(lesson.id) ?? 1, res.results.filter(Boolean).length, res.results.length)}</strong>
+              </div>
+            )}
             {res?.error && <div className="warn err">{t.err}: {res.error}</div>}
             {res && !passed && !res.error && <div className="warn">{t.notYet}</div>}
             {passed && (
@@ -312,7 +339,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
                 )}
               </>
             ) : (
-              <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); setRes(null); setStep(2); } }) }}>{t.solution}</button>
+              <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); clearResult(); setStep(2); } }) }}>{t.solution}</button>
             )}
           </div>
         )}

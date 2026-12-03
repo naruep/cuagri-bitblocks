@@ -4,6 +4,12 @@ import type { Lesson } from './lessons';
 /** failed checks per challenge, to unlock its answer. Memory only, so a reload starts over (shared computers). */
 export const failedChecks = new Map<string, number>();
 export const FAILS_TO_UNLOCK = 3;
+/** how many times each lesson / challenge was checked, shown with the result */
+export const checkCounts = new Map<string, number>();
+export const forgetChecks = () => {
+  failedChecks.clear();
+  checkCounts.clear();
+};
 
 export interface CheckResult {
   results: boolean[];
