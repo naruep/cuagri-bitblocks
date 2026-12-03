@@ -1,7 +1,7 @@
 import { askConfirm } from '../dialog';
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
-import { CHALLENGES, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons';
+import { CHALLENGES, LESSON_PREVIEWS, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons';
 import { FAILS_TO_UNLOCK, checkCounts, failedChecks, runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
@@ -42,7 +42,7 @@ const T = {
     s3: 'รันในตัวจำลอง ลองปรับค่าเซนเซอร์หรือเลือกสถานการณ์ดูว่าโปรแกรมตอบสนองถูกไหม', s3btn: 'ทดสอบในตัวจำลอง',
     s4: 'ระบบจะลองโปรแกรมของคุณกับสถานการณ์เหล่านี้', s4btn: 'ตรวจงาน', s4empty: 'ยังไม่มีบล็อกให้ตรวจ',
     next: 'ถัดไป', help: 'ต้องการคำแนะนำ?', hintLabel: 'คำแนะนำ', solution: 'ยังไม่เข้าใจ? ดูเฉลย',
-    confirmLoad: 'โหลดบล็อกตั้งต้นจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?', confirmSol: 'โหลดเฉลยจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?',
+    confirmLoad: 'โหลดบล็อกตั้งต้นจะแทนที่บล็อกปัจจุบัน ต้องการต่อหรือไม่?',
     checking: 'กำลังตรวจ…', pass: 'ผ่านทุกข้อ! ยอดเยี่ยม',
     score: (n: number, ok: number, all: number) => `ตรวจครั้งที่ ${n} · ผ่าน ${ok} จาก ${all} ข้อ`,
     notYet: 'ยังไม่ครบ ลองแก้บล็อกแล้วตรวจอีกครั้ง', err: 'เกิดข้อผิดพลาด', nextLesson: 'บทถัดไป', done: 'ผ่านแล้ว', lesson: 'บทที่',
@@ -61,7 +61,7 @@ const T = {
     s3: 'Run it in the simulator; change sensor values or pick a scenario and watch the response', s3btn: 'Test in simulator',
     s4: 'The app tries your program against these situations', s4btn: 'Check my work', s4empty: 'No blocks to check yet',
     next: 'Next', help: 'Need help?', hintLabel: 'Hint', solution: 'Still stuck? Show solution',
-    confirmLoad: 'Loading the starter replaces your current blocks. Continue?', confirmSol: 'Loading the solution replaces your current blocks. Continue?',
+    confirmLoad: 'Loading the starter replaces your current blocks. Continue?',
     checking: 'Checking…', pass: 'All checks passed! Great job',
     score: (n: number, ok: number, all: number) => `Check #${n} · ${ok} of ${all} passed`,
     notYet: 'Not yet. Adjust your blocks and check again.', err: 'Error', nextLesson: 'Next lesson', done: 'Done', lesson: 'Lesson',
@@ -81,8 +81,9 @@ const loadDone = (): string[] => {
     return [];
   }
 };
-/** the solution uses RTC / IoT / text blocks, which live in the collapsed "Advanced" group */
-const needsAdvanced = (l: Lesson) => /"type":"(i_|t_rtc|text")/.test(JSON.stringify(l.solution));
+/** the solution uses RTC / IoT blocks, which live in the collapsed "Advanced" group (the text boxes inside
+ *  other blocks do not count) */
+const needsAdvanced = (l: Lesson) => /"type":"(i_|t_rtc)/.test(JSON.stringify(l.solution));
 const stripNumber = (s: string) => s.replace(/^\d+\.\s*/, '');
 
 interface Props {
@@ -349,8 +350,13 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
                   </>
                 )}
               </>
+            ) : hints === 3 ? (
+              <>
+                <p><strong>{t.answer}</strong></p>
+                <AnswerSteps key={lesson.id} lang={lang} states={LESSON_PREVIEWS[lesson.id]} renderText={(k) => <Rich text={lesson.build[k][lang]} />} />
+              </>
             ) : (
-              <button className="linkbtn" onClick={() => { void askConfirm('replace', t.confirmSol).then((ok) => { if (ok) { onLoad(lesson.solution, needsAdvanced(lesson)); clearResult(); setStep(2); } }) }}>{t.solution}</button>
+              <button className="linkbtn" onClick={() => setHints(3)}>{t.solution}</button>
             )}
           </div>
         )}

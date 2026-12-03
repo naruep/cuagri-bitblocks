@@ -2,7 +2,7 @@ import * as Blockly from 'blockly';
 import { makeT } from './i18n';
 import { registerKitBlocks } from './blocks/kit';
 import { generateCode } from './blocks/generator';
-import { CHALLENGES, LESSONS } from './lessons/lessons';
+import { CHALLENGES, LESSON_PREVIEWS, LESSONS } from './lessons/lessons';
 import { runLessonChecks } from './lessons/runner';
 
 /** Open the app with ?selftest to verify every lesson and challenge: solution must pass all checks, starter must not. */
@@ -30,6 +30,14 @@ export async function selfTest() {
       const last = await run(preview[preview.length - 1]);
       const ok = preview.length === answer.length && last.r.results.every(Boolean) && !last.r.error;
       if (!ok) rows.push(`FAIL ${l.id} preview: ${JSON.stringify(last.r.results)}`);
+      solOk &&= ok;
+    } else {
+      // lessons: one picture per build step, from the starter to exactly the solution
+      const states = LESSON_PREVIEWS[l.id] ?? [];
+      const ok = states.length === l.build.length
+        && (await run(states[0])).g.simCode === start.g.simCode
+        && (await run(states[states.length - 1])).g.simCode === sol.g.simCode;
+      if (!ok) rows.push(`FAIL ${l.id} preview does not go from the starter to the solution`);
       solOk &&= ok;
     }
     const startOk = start.r.results.every(Boolean);

@@ -413,6 +413,94 @@ const counterSteps = () => steps(6, (step) => {
   return { ...ws(...blocks), variables: [{ name: 'count', id: 'v_count' }] };
 });
 
+/* The lessons' answers as pictures: the program after each `build` step. Step 1 is the starter; only the
+ * blocks added or changed by a step carry an id, so only those are highlighted. */
+const typed = (id: string, n: number): B => ({ shadow: { type: 'math_number', id, fields: { NUM: n } } });
+/** show number / compare / servo with chosen inputs, for the half-finished states */
+const oledOf = (input: B): B => ({ type: 'o_oled_number', inputs: { X: input } });
+const compare = (op: string, a: B, b: B): B => ({ type: 'logic_compare', fields: { OP: op }, inputs: { A: a, B: b } });
+const wifi = (): B => ({ type: 'i_wifi', inputs: { SSID: txt('my-wifi'), PASS: txt('password') } });
+const smartIot = (): B => ({ type: 'i_smartiot', inputs: { TOKEN: txt('token'), TOPIC: txt('topic') } });
+/** an empty slot until `filled`, then the sensor block (tagged as new) */
+const slot = (filled: boolean, id: string, block: B): B => (filled ? oledOf(val(tag(id, block))) : oledSlot());
+
+export const LESSON_PREVIEWS: Record<string, object[]> = {
+  hello: steps(3, (step) => {
+    const show = { type: 'mb_show_number', inputs: { X: step >= 3 ? typed('one', 1) : num(0) } };
+    return ws(onButton('A', step >= 2 ? [tag('show', show)] : []));
+  }),
+  'temp-oled': steps(4, (step) => {
+    const body = [oledClear()];
+    if (step >= 2) body.push(tag('label', oledStr('Temp:')));
+    if (step >= 3) body.push(tag('number', slot(step >= 4, 'bme', bme('temperature_C'))));
+    return ws(onStart([oledInit()]), forever([...body, pause(1000)]));
+  }),
+  'dry-soil': steps(6, (step) => {
+    const left = step >= 4 ? val(tag('soil2', SOIL())) : num(0);
+    const cond = step >= 3 ? tag('compare', compare('LT', left, step >= 5 ? typed('limit', 30) : num(0))) : null;
+    const check = ifThen(cond, step >= 6 ? [tag('beep', beep())] : []);
+    return ws(onStart([oledInit()]), forever([oledClear(), oledStr('Soil:'), slot(step >= 2, 'soil1', SOIL()), check, pause(500)]));
+  }),
+  'water-tank': steps(5, (step) => {
+    const body = [oledClear()];
+    if (step >= 2) body.push(tag('label', oledStr('Water:')));
+    if (step >= 3) body.push(tag('number', oledNum(tag('water1', WATER()))));
+    if (step >= 4) body.push(tag('if', ifThen(tag('compare', cmp('LT', tag('water2', WATER()), 10)), step >= 5 ? [tag('beep', beep())] : [])));
+    return ws(onStart([oledInit()]), forever([...body, pause(1000)]));
+  }),
+  greenhouse: steps(6, (step) => {
+    const left = step >= 4 ? val(tag('temp', bme('temperature_C'))) : num(0);
+    const cond = step >= 3 ? tag('compare', compare('GT', left, step >= 4 ? typed('limit', 32) : num(0))) : null;
+    const check = ifThen(cond, step >= 5 ? [tag('open', servo(90))] : [], step >= 6 ? [tag('shut', servo(0))] : []);
+    return ws(
+      onStart([oledInit()]),
+      forever([oledClear(), oledStr('Temp:'), slot(step >= 2, 'bme', bme('temperature_C')), check, pause(500)]),
+    );
+  }),
+  'farm-watch': steps(6, (step) => {
+    const both = {
+      type: 'logic_operation', fields: { OP: 'AND' },
+      inputs: {
+        ...(step >= 4 ? { A: val(tag('pir', PIR())) } : {}),
+        ...(step >= 5 ? { B: val(tag('compare', cmp('LT', tag('sonar2', SONAR()), 30))) } : {}),
+      },
+    };
+    const check = ifThen(step >= 3 ? tag('and', both) : null, step >= 6 ? [tag('beep', beep())] : []);
+    return ws(onStart([oledInit()]), forever([oledClear(), oledStr('Dist:'), slot(step >= 2, 'sonar1', SONAR()), check, pause(500)]));
+  }),
+  irrigation: steps(5, (step) => {
+    const low = step >= 3
+      ? ifThen(tag('lowcompare', cmp('LT', tag('water2', WATER()), 10)), [tag('beep', beep())])
+      : ifThen(null, []);
+    const body = [
+      oledClear(), oledStr('Soil:'), slot(step >= 2, 'soil1', SOIL()), oledNl(), oledStr('Water:'), slot(step >= 2, 'water1', WATER()), low,
+    ];
+    if (step >= 4) {
+      const dry = ifThen(tag('drycompare', cmp('LT', tag('soil2', SOIL()), 30)), step >= 5 ? [tag('open', servo(90))] : [], step >= 5 ? [tag('shut', servo(0))] : []);
+      body.push(tag('dry', dry));
+    }
+    return ws(onStart([servo(0), oledInit()]), forever([...body, pause(500)]));
+  }),
+  smartiot: steps(6, (step) => {
+    const start = [oledInit()];
+    if (step >= 2) start.push(tag('wifi', wifi()));
+    if (step >= 3) start.push(tag('iot', smartIot()));
+    const filled = step >= 4;
+    const body = [
+      oledClear(), oledStr('Soil:'), slot(filled, 'soil1', SOIL()), oledNl(), oledStr('Temp:'), slot(filled, 'temp1', bme('temperature_C')), oledNl(),
+      oledStr('Humid:'), slot(filled, 'hum1', bme('humidity')), oledNl(), oledStr('Light:'), slot(filled, 'light1', LIGHT()),
+    ];
+    if (step >= 5) {
+      const data = (id: string, block: B) => (step >= 6 ? val(tag(id, block)) : num(0));
+      body.push(tag('upload', {
+        type: 'i_upload',
+        inputs: { D1: data('d1', SOIL()), D2: data('d2', bme('temperature_C')), D3: data('d3', bme('humidity')), D4: data('d4', LIGHT()) },
+      }));
+    }
+    return ws(onStart(start), forever([...body, pause(5000)], 260));
+  }),
+};
+
 /** Different from the lessons: students start from an empty workspace and build the whole program.
  *  The solution blocks are only used by ?selftest; keep each practice.answer in step with them. */
 export const CHALLENGES: Lesson[] = [

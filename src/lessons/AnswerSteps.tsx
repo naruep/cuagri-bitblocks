@@ -28,7 +28,7 @@ interface Props {
 }
 
 /**
- * The answer of a challenge, one step at a time: a read-only picture of the program with the newly added
+ * The answer of a lesson or challenge, one step at a time: a read-only picture of the program with the newly added
  * blocks highlighted. Nothing is loaded into the student's workspace.
  */
 export default function AnswerSteps({ lang, states, renderText }: Props) {

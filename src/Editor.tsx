@@ -208,6 +208,13 @@ export default function Editor({ lang, onCode, onWorkspace, resetToken, load }: 
       /* ignore */
     }
     ws.scrollCenter();
+    // centring a program wider (or taller) than the workspace hides its start behind the toolbox:
+    // along that side, show it from the start instead
+    const box = ws.getBlocksBoundingBox();
+    const view = ws.getMetricsManager().getViewMetrics();
+    const wide = (box.right - box.left) * ws.scale > view.width;
+    const tall = (box.bottom - box.top) * ws.scale > view.height;
+    if (wide || tall) ws.scroll(wide ? 16 - box.left * ws.scale : ws.scrollX, tall ? 16 - box.top * ws.scale : ws.scrollY);
     if (load.advanced) {
       // the lesson uses RTC / IoT / text blocks: open the collapsed "Advanced" group
       const adv = (ws.getToolbox() as Blockly.Toolbox | null)?.getToolboxItems().find((i) => (i as unknown as { getName(): string }).getName() === t('catAdvanced')) as { setExpanded?: (v: boolean) => void } | undefined;
