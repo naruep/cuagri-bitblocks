@@ -178,7 +178,7 @@ export default function SimPanel({ sim, lang, simCode, used }: Props) {
           </Section>
         )}
 
-        <Section title={t.sensors} open>
+        <Section title={t.sensors}>
           <select
             className="wide-select"
             value={scenarioId}
