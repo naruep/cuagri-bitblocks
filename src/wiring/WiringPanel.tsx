@@ -38,15 +38,14 @@ const ONBOARD: Record<string, { ring: Rect; ring2?: Rect; label: string }> = {
 
 const UI = {
   th: {
-    power: 'ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน แล้วเลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
-    seat: 'ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน', powerOn: 'เปิดไฟ: เลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
+    seat: 'ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน', powerOn: 'เลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
     plan: 'ชิ้นส่วนที่โปรแกรมของคุณใช้',
-    noPlan: 'ยังไม่มีบล็อกที่ใช้เซนเซอร์ เลือกโมดูลที่อยากดูวิธีต่อด้านล่าง',
-    all: 'ดูโมดูลทั้งหมด', steps: 'ขั้นตอน', back: 'ย้อน', nextPart: 'ชิ้นต่อไป', again: 'ดูอีกครั้ง',
+    noPlan: 'ยังไม่มีบล็อกที่ใช้เซนเซอร์ กด + อื่น ๆ เพื่อเลือกโมดูลที่อยากดูวิธีต่อ',
+    others: 'อื่น ๆ', info: 'ข้อมูลเพิ่มเติม', steps: 'ขั้นตอน', back: 'ย้อน', nextPart: 'ชิ้นต่อไป', again: 'ดูอีกครั้ง',
     stepNames: ['เตรียม', 'ต่อสาย', 'ตรวจสอบ'], onboardNames: ['ดูตำแหน่ง', 'เตรียมใช้', 'ตรวจสอบ'],
     go: ['ดูวิธีต่อสาย', 'ต่อแล้ว ไปตรวจสอบ'], onboardGo: ['วิธีเตรียมใช้', 'ไปตรวจสอบ'],
     toBuild: 'ต่อครบแล้ว → ไปเขียนบล็อก',
-    onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
+    plug: 'เสียบที่',
     groups: { sensor: 'เซนเซอร์', output: 'แสดงผล / ควบคุม', onboard: 'อยู่ในบอร์ด' },
     legend: 'สีของสายและขา', S: 'สัญญาณ', V: 'ไฟเลี้ยง', G: 'กราวด์', SCL: 'นาฬิกา', SDA: 'ข้อมูล',
     why: 'ทำไมต้องเป็นพอร์ตนี้?', pins: 'ขาที่โปรแกรมของคุณใช้', none: 'ยังไม่มีบล็อกที่ใช้ขา',
@@ -54,15 +53,14 @@ const UI = {
     note: 'ภาพวาดตามตำแหน่งบนบอร์ด IoT:bit จริง ให้ยึดตัวเลขที่พิมพ์บนบอร์ดเป็นหลัก', usedBy: 'ใช้โดย', inProg: 'ใช้ในโปรแกรม',
   },
   en: {
-    power: 'Seat the micro:bit firmly in the blue slot, slide the switch to ON and power the board over USB.',
-    seat: 'Seat the micro:bit firmly in the blue slot.', powerOn: 'Power on: slide the switch to ON and power the board over USB.',
+    seat: 'Seat the micro:bit firmly in the blue slot.', powerOn: 'Slide the switch to ON and power the board over USB.',
     plan: 'Parts your program uses',
-    noPlan: 'No sensor blocks yet. Pick a module below to see how to wire it.',
-    all: 'All modules', steps: 'Steps', back: 'Back', nextPart: 'Next part', again: 'Watch again',
+    noPlan: 'No sensor blocks yet. Press + More to pick a module and see how to wire it.',
+    others: 'More', info: 'More information', steps: 'Steps', back: 'Back', nextPart: 'Next part', again: 'Watch again',
     stepNames: ['Get ready', 'Connect', 'Check'], onboardNames: ['Find it', 'Set up', 'Check'],
     go: ['Show the wiring', 'Connected, check it'], onboardGo: ['How to set up', 'Check it'],
     toBuild: 'All connected → Build the blocks',
-    onboard: 'built into the board, no cable', plug: 'Plug into',
+    plug: 'Plug into',
     groups: { sensor: 'Sensors', output: 'Display / Control', onboard: 'Built into the board' },
     legend: 'Wire and pin colours', S: 'signal', V: 'power', G: 'ground', SCL: 'clock', SDA: 'data',
     why: 'Why this port?', pins: 'Pins used by your program', none: 'No pin-using blocks yet',
@@ -383,6 +381,8 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
   const diagramRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  // the full module list: open by default only when there are no parts to choose from
+  const [showAll, setShowAll] = useState<boolean | null>(null);
   const onPort = (m: ModuleDef) => {
     const want = lessonPins?.[m.id];
     const placed = pins.some((p) => m.blocks.includes(p.module));
@@ -396,6 +396,7 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
     if (focus) {
       setSel(focus);
       setStep(0);
+      setShowAll(null);
     }
   }, [focus]);
 
@@ -415,19 +416,22 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
     moved.current = true;
     setSel(id);
     setStep(0);
+    setShowAll(false);
   };
+  const listOpen = showAll ?? plan.length === 0;
 
   // one main button: it always says what happens next
   const onboard = mod.kind === 'onboard';
   const names = onboard ? u.onboardNames : u.stepNames;
   const main: { label: string; run: () => void } =
     step < 2 ? { label: `${(onboard ? u.onboardGo : u.go)[step]} ›`, run: () => goStep(step + 1) }
-    : nextPart ? { label: `${u.nextPart}: ${nextPart.icon} ${nextPart.name[lang]} ›`, run: () => pick(nextPart.id) }
+    : nextPart ? { label: `${u.nextPart} ›`, run: () => pick(nextPart.id) }
     : onBuild && planIdx >= 0 ? { label: u.toBuild, run: onBuild }
     : { label: `↺ ${u.again}`, run: () => goStep(0) };
   const port = mod.kind === 'iic' ? 'IIC (G · V · SCL · SDA)' : mod.kind === 'i2cpins' ? '19 (CL) + 20 (DA)' : mod.ports.join(' + ');
-  const badge = onboard ? (step === 0 ? u.onboard : null) : step === 1 ? `${u.plug} ${port}` : null;
-  const extra = onboard ? (step === 0 ? u.power : null) : step === 0 ? u.seat : step === 2 ? u.powerOn : null;
+  const badge = !onboard && step === 1 ? `${u.plug} ${port}` : null;
+  // power advice is part of the instruction itself: seat the board while preparing, switch on when checking
+  const text = [step === 2 ? u.powerOn : '', mod.steps[step][lang], step === 0 && !onboard ? u.seat : ''].filter(Boolean).join(' ');
 
   const conflicts = useMemo(() => {
     const by = new Map<string, Set<string>>();
@@ -442,19 +446,6 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
       <span className="ico" aria-hidden>{m.icon}</span>
       <span className="pname">{m.name[lang]}</span>
     </button>
-  );
-
-  // above the drawing only when there is nothing else to pick from; otherwise below it, to keep the drawing high up
-  const allModules = (
-      <details className="allmods" open={plan.length === 0}>
-        <summary>{u.all} ({MODULES.length})</summary>
-        {(['sensor', 'output', 'onboard'] as const).map((g) => (
-          <div key={g}>
-            <div className="grp">{u.groups[g]}</div>
-            <div className="parts">{MODULES.filter((m) => m.group === g).map((m) => chip(m))}</div>
-          </div>
-        ))}
-      </details>
   );
 
   const wireLegend = mod.kind === 'onboard' ? null : (
@@ -477,25 +468,39 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
 
       <section>
         <h4>{u.plan}</h4>
-        {plan.length > 0 ? <div className="parts">{plan.map((m, i) => chip(m, i))}</div> : <p className="hint">{u.noPlan}</p>}
-        {plan.length === 0 && allModules}
+        <div className="parts">
+          {plan.map((m, i) => chip(m, i))}
+          {/* a part picked from the full list gets its own chip, so the drawing is always named */}
+          {planIdx < 0 && chip(moduleById(sel))}
+          <button className="part others" onClick={() => setShowAll(!listOpen)} aria-expanded={listOpen}>+ {u.others}</button>
+        </div>
+        {plan.length === 0 && <p className="hint">{u.noPlan}</p>}
+        {listOpen && (
+          <div className="allmods">
+            {(['sensor', 'output', 'onboard'] as const).map((g) => (
+              <div key={g}>
+                <div className="grp">{u.groups[g]}</div>
+                <div className="parts">{MODULES.filter((m) => m.group === g).map((m) => chip(m))}</div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <div ref={diagramRef}>
         <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel).map(onPort)} />
       </div>
       {wireLegend}
-      {plan.length > 0 && allModules}
-
-      {mod.why && (
-        <details className="why">
-          <summary>{u.why}</summary>
-          <p>{mod.why[lang]}</p>
-        </details>
-      )}
 
       <details className="why">
-        <summary>{u.pins}</summary>
+        <summary>{u.info}</summary>
+        {mod.why && (
+          <>
+            <h5>{u.why}</h5>
+            <p>{mod.why[lang]}</p>
+          </>
+        )}
+        <h5>{u.pins}</h5>
         {conflicts.length === 0 ? (
           <p className="hint">{u.none}</p>
         ) : (
@@ -527,15 +532,12 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
             </li>
           ))}
         </ol>
-        <div aria-live="polite">
-          <p className="step-text">
-            {badge && <span className="where">{badge}</span>} {mod.steps[step][lang]}
-          </p>
-          {extra && <p className="hint">{extra}</p>}
-        </div>
+        <p className="step-text" aria-live="polite">
+          {badge && <span className="where">{badge}</span>} {text}
+        </p>
         <div className="step-ctl">
           {step > 0 && <button className="back" onClick={() => goStep(step - 1)}>‹ {u.back}</button>}
-          <button className="go" onClick={main.run}>{main.label}</button>
+          <button className="go" onClick={main.run} title={step === 2 && nextPart ? nextPart.name[lang] : undefined}>{main.label}</button>
         </div>
       </div>
     </div>

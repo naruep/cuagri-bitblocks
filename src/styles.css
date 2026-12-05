@@ -259,8 +259,9 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .part .ico { font-size: 18px; line-height: 1; }
 .part .num { background: var(--terq); color: var(--brand-ink); border-radius: 50%; width: 20px; height: 20px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .part.on { background: color-mix(in srgb, var(--terq) 22%, var(--panel)); border-color: var(--terq); font-weight: 600; color: var(--ink); }
+.part.others { border-style: dashed; color: var(--muted); }
+.part.others[aria-expanded='true'] { border-color: var(--terq); color: var(--ink); }
 .allmods { font-size: 13px; }
-.allmods summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 .grp { font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
 
 /* diagram */
@@ -313,7 +314,7 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 /* onboard parts show the whole board: shrink it on low screens so the result stays above the pinned bar */
 .wire-svg.whole { max-height: max(240px, calc(100dvh - 390px)); }
 .drawer .wiring { overflow: visible; }
-.stepbar { position: sticky; bottom: 0; z-index: 5; margin: auto -12px -12px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border-top: 2px solid var(--terq); box-shadow: 0 -6px 16px rgba(0, 0, 0, .14); }
+.stepbar { position: sticky; bottom: 0; z-index: 5; margin: auto -12px -12px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--panel); border-top: 2px solid var(--terq); box-shadow: 0 -6px 16px rgba(0, 0, 0, .14); }
 .stepbar p { margin: 0; }
 .stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .stepper button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 3px 4px; border: 0; border-bottom: 3px solid var(--line); border-radius: 0; background: transparent; color: var(--muted); font-size: 13px; }
@@ -325,8 +326,8 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .step-text { font-size: 15px; line-height: 1.55; }
 .step-ctl { display: flex; gap: 8px; }
 .step-ctl button { min-height: 44px; border-radius: 12px; }
-.step-ctl .back { flex: none; white-space: nowrap; }
-.step-ctl .go { flex: 1; min-width: 0; background: var(--terq); color: var(--brand-ink); border-color: var(--terq); font-size: 16px; font-weight: 700; }
+.step-ctl .back { flex: none; white-space: nowrap; border-color: transparent; background: transparent; color: var(--muted); padding: 6px 8px; }
+.step-ctl .go { margin-left: auto; min-width: 140px; padding: 6px 18px; background: var(--terq); color: var(--brand-ink); border-color: var(--terq); font-size: 16px; font-weight: 700; }
 .step-ctl .go:hover { filter: brightness(1.08); }
 /* very short screens (phone held sideways): drop the step names so the pinned bar leaves room for the drawing */
 @media (max-height: 520px) {
@@ -337,7 +338,8 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 }
 .why { font-size: 13px; }
 .why summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
-.why p { margin: 6px 0 0; line-height: 1.5; }
+.why p { margin: 4px 0 0; line-height: 1.5; }
+.why h5 { margin: 10px 0 4px; font-size: 13px; }
 
 @media (max-width: 600px) {
   .bottombar { padding: 6px 8px; gap: 6px; }

@@ -47,7 +47,7 @@ const gvs = (
 
 export const MODULES: ModuleDef[] = [
   gvs('soil', { th: 'เซนเซอร์ความชื้นดิน', en: 'Soil moisture sensor' }, '🌱', 'sensor', ['P1'], ['s_soil'],
-    { th: 'ปักปลายเซนเซอร์ลงดิน (ไม่เกินเส้นที่กำหนด) แล้วเปิดไฟ ค่าต้องเพิ่มขึ้นเมื่อดินเปียก', en: 'Insert the probe into soil (not past the marked line) and power on; the value should rise when wet.' }),
+    { th: 'ปักปลายเซนเซอร์ลงดิน (ไม่เกินเส้นที่กำหนด) ค่าต้องเพิ่มขึ้นเมื่อดินเปียก', en: 'Insert the probe into soil (not past the marked line); the value should rise when wet.' }),
   gvs('water', { th: 'เซนเซอร์ระดับน้ำ', en: 'Water level sensor' }, '💧', 'sensor', ['P2'], ['s_water'],
     { th: 'จุ่มแผ่นเซนเซอร์ในน้ำเพียงบางส่วน ห้ามให้ขั้วต่อสายเปียก', en: 'Dip only part of the plate in water; keep the connector dry.' }),
   gvs('light', { th: 'เซนเซอร์แสง', en: 'Light sensor' }, '☀️', 'sensor', ['P1'], ['s_light'],
@@ -76,7 +76,7 @@ export const MODULES: ModuleDef[] = [
         th: 'เสียบสาย 4 เส้นเข้าช่อง IIC ตรงกลางบอร์ด (G V SCL SDA ตรงกับ G V 19 20 ที่พิมพ์บนบอร์ด) ดำ = กราวด์ · แดง = ไฟ · ฟ้า SCL = สายนาฬิกา · เขียว SDA = สายข้อมูล',
         en: 'Plug the 4-wire cable into the IIC socket in the middle (G V SCL SDA, printed on the board as G V 19 20): black = ground · red = power · blue SCL = clock · green SDA = data.',
       },
-      { th: 'เปิดไฟ ถ้าโปรแกรมมี "เริ่มต้นจอ OLED" จอต้องสว่างและแสดงข้อความ', en: 'Power on; with an "initialize OLED" block the screen should light up.' },
+      { th: 'ถ้าโปรแกรมมี "เริ่มต้นจอ OLED" จอต้องสว่างและแสดงข้อความ', en: 'With an "initialize OLED" block the screen should light up.' },
     ],
     why: {
       th: 'จอ OLED ใช้ช่อง IIC 4 พินตรงกลางบอร์ด (G V SCL SDA = G V 19 20) ส่วน BME280 ใช้ขา 19 (CL) และ 20 (DA) ที่มุมขวาล่าง ทั้งสองอยู่บนบัส I2C เดียวกัน (ขา 19/20) จึงใช้พร้อมกันได้ ไม่ชนกัน เพราะแต่ละตัวมีที่อยู่ของตัวเอง',
