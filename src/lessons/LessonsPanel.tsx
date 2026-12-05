@@ -2,7 +2,7 @@ import { askConfirm } from '../dialog';
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import { CHALLENGES, LESSON_PREVIEWS, LESSONS, lessonById, loadLessonState, saveLessonState, type Lesson } from './lessons';
-import { FAILS_TO_UNLOCK, checkCounts, failedChecks, runLessonChecks, type CheckResult } from './runner';
+import { FAILS_TO_UNLOCK, checkCounts, failedChecks, passedChallenges, runLessonChecks, type CheckResult } from './runner';
 import { CAT, type CatId } from '../blocks/categories';
 import { moduleById, type ModuleId } from '../wiring/modules';
 import AnswerSteps from './AnswerSteps';
@@ -46,7 +46,7 @@ const T = {
     checking: 'กำลังตรวจ…', pass: 'ผ่านทุกข้อ! ยอดเยี่ยม',
     score: (n: number, ok: number, all: number) => `ตรวจครั้งที่ ${n} · ผ่าน ${ok} จาก ${all} ข้อ`,
     notYet: 'ยังไม่ครบ ลองแก้บล็อกแล้วตรวจอีกครั้ง', err: 'เกิดข้อผิดพลาด', nextLesson: 'บทถัดไป', done: 'ผ่านแล้ว', lesson: 'บทที่',
-    lessons: 'บทเรียน', practice: 'ฝึกเอง', items: 'ข้อ', level: 'ระดับ', after: 'ทำหลังเรียนบทที่', startPractice: 'เริ่มทำโจทย์',
+    lessons: 'บทเรียน', practice: 'ฝึกเอง', level: 'ระดับ', after: 'ทำหลังเรียนบทที่', startPractice: 'เริ่มทำโจทย์',
     practiceSteps: ['ต่อเซนเซอร์', 'เขียนบล็อกเอง', 'ตรวจงาน'],
     p2: 'กด "เริ่มทำโจทย์" ด้านบนเพื่อเปิดพื้นที่ว่าง แล้วต่อบล็อกเองทั้งหมด ลองรันในตัวจำลองได้ตลอด',
     confirmEmpty: 'เริ่มทำโจทย์จะลบบล็อกปัจจุบันทั้งหมด ต้องการต่อหรือไม่?', moreHint: 'ยังติดอยู่? คำแนะนำเพิ่ม', nextPractice: 'โจทย์ถัดไป',
@@ -65,7 +65,7 @@ const T = {
     checking: 'Checking…', pass: 'All checks passed! Great job',
     score: (n: number, ok: number, all: number) => `Check #${n} · ${ok} of ${all} passed`,
     notYet: 'Not yet. Adjust your blocks and check again.', err: 'Error', nextLesson: 'Next lesson', done: 'Done', lesson: 'Lesson',
-    lessons: 'Lessons', practice: 'Practice', items: 'tasks', level: 'Level', after: 'Try after lesson', startPractice: 'Start challenge',
+    lessons: 'Lessons', practice: 'Practice', level: 'Level', after: 'Try after lesson', startPractice: 'Start challenge',
     practiceSteps: ['Sensors', 'Build it yourself', 'Check'],
     p2: 'Press "Start challenge" above for an empty workspace, then build the whole program yourself. Run it in the simulator any time',
     confirmEmpty: 'Starting the challenge removes all your current blocks. Continue?', moreHint: 'Still stuck? One more hint', nextPractice: 'Next challenge',
@@ -142,6 +142,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
     pick((back && lessonById(back.id)) || (toPractice ? CHALLENGES : LESSONS)[0], back?.step ?? 0);
   };
   const doneCount = LESSONS.filter((l) => done.includes(l.id)).length;
+  const practiceCount = CHALLENGES.filter((l) => passedChallenges.has(l.id)).length;
 
   const check = async () => {
     const run = ++runRef.current;
@@ -153,8 +154,9 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
     setChecking(false);
     checkCounts.set(lesson.id, (checkCounts.get(lesson.id) ?? 0) + 1);
     if (practice && (r.error || !r.results.every(Boolean))) failedChecks.set(lesson.id, (failedChecks.get(lesson.id) ?? 0) + 1);
+    if (practice && !r.error && r.results.every(Boolean)) passedChallenges.add(lesson.id);
     setRes(r);
-    // challenge passes are not remembered: classroom computers are shared
+    // challenge passes last only until the page is reloaded: classroom computers are shared
     if (!practice && r.results.every(Boolean) && !r.error) {
       const next = [...new Set([...done, lesson.id])];
       setDone(next);
@@ -275,12 +277,12 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
           {t.lessons} <span className="count">{doneCount}/{LESSONS.length}</span>
         </button>
         <button className={practice ? 'on' : ''} aria-pressed={!!practice} onClick={() => showGroup(true)}>
-          {t.practice} <span className="count">{CHALLENGES.length} {t.items}</span>
+          {t.practice} <span className="count">{practiceCount}/{CHALLENGES.length}</span>
         </button>
       </div>
       <nav className="lesson-strip" aria-label={practice ? t.practice : t.lessons}>
         {group.map((l, k) => {
-          const passedBefore = !practice && done.includes(l.id);
+          const passedBefore = practice ? passedChallenges.has(l.id) : done.includes(l.id);
           const name = practice ? l.title[lang] : stripNumber(l.title[lang]);
           return (
             <button key={l.id} className={`lnum ${l.id === id ? 'on' : ''} ${passedBefore ? 'done' : ''}`} onClick={() => pick(l)}

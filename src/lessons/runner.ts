@@ -6,9 +6,12 @@ export const failedChecks = new Map<string, number>();
 export const FAILS_TO_UNLOCK = 3;
 /** how many times each lesson / challenge was checked, shown with the result */
 export const checkCounts = new Map<string, number>();
+/** challenges passed since the page was loaded. Memory only, for the same reason. */
+export const passedChallenges = new Set<string>();
 export const forgetChecks = () => {
   failedChecks.clear();
   checkCounts.clear();
+  passedChallenges.clear();
 };
 
 export interface CheckResult {
