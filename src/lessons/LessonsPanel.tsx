@@ -180,8 +180,8 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
     });
   };
 
-  const nextBtn = (to: number) => (
-    <button className="stepnext" onClick={() => setStep(to)}>{t.next} ›</button>
+  const nextBtn = (to: number, filled = false) => (
+    <button className={`stepnext ${filled ? 'filled' : ''}`} onClick={() => setStep(to)}>{t.next} ›</button>
   );
 
   const body = (i: number) => {
@@ -195,7 +195,8 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
               {lesson.parts.length > 0 && (
                 <button className="primary" onClick={() => onWiring(lesson.parts[0], lesson.parts)}>🔌 {t.s1btn}</button>
               )}
-              {nextBtn(1)}
+              {/* filled only when the step has no action of its own, here or in its header */}
+              {nextBtn(1, lesson.parts.length === 0)}
             </div>
           </>
         );
