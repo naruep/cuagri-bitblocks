@@ -158,9 +158,6 @@ label.inline { display: inline-flex; gap: 6px; align-items: center; font-size: 1
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .w-cable { animation-duration: .01s; } .w-active, .w-hot, .w-ring { animation: none; } }
-.stepbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.stepbox p { margin: 0; }
-.step-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 table.pins { border-collapse: collapse; width: 100%; font-size: 13px; }
 table.pins td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
 table.pins tr.clash td { color: #b3261e; font-weight: 600; }
@@ -244,7 +241,6 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .sheet-toggle { display: none; }
 /* sensor guide opened from a lesson: the way back sits in the header, right after the title (away from ✕) */
 .backbtn { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; white-space: nowrap; font-size: 13px; font-weight: 600; border-color: var(--terq); background: color-mix(in srgb, var(--terq) 14%, var(--panel)); }
-.tobuild { justify-content: center; width: 100%; }
 
 .bottombar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); flex-shrink: 0; position: relative; z-index: 300; }
 .bb-run { display: flex; align-items: center; gap: 8px; }
@@ -312,19 +308,33 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .lg { display: inline-flex; align-items: center; gap: 5px; }
 .lg i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 700; color: #111; border: 1px solid rgba(0, 0, 0, .25); }
 
-/* step controls */
-.stepbox { gap: 8px; }
-.step-head { align-items: center; }
-.dots { display: inline-flex; gap: 6px; }
-.dot { width: 14px; height: 14px; padding: 0; border-radius: 50%; background: var(--line); border: 2px solid var(--line); }
-.dot.past { background: color-mix(in srgb, var(--terq) 55%, var(--line)); border-color: transparent; }
-.dot.on { background: var(--terq); border-color: var(--terq); transform: scale(1.2); }
-.where { display: inline-block; align-self: flex-start; background: color-mix(in srgb, #ff7a00 16%, transparent); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+/* step controls: pinned to the bottom of the drawer (the negative margins cancel the panel padding) */
+.wiring { min-height: 100%; }
+/* onboard parts show the whole board: shrink it on low screens so the result stays above the pinned bar */
+.wire-svg.whole { max-height: max(240px, calc(100dvh - 390px)); }
+.drawer .wiring { overflow: visible; }
+.stepbar { position: sticky; bottom: 0; z-index: 5; margin: auto -12px -12px; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border-top: 2px solid var(--terq); box-shadow: 0 -6px 16px rgba(0, 0, 0, .14); }
+.stepbar p { margin: 0; }
+.stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.stepper button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 3px 4px; border: 0; border-bottom: 3px solid var(--line); border-radius: 0; background: transparent; color: var(--muted); font-size: 13px; }
+.stepper button.on { border-bottom-color: var(--terq); color: var(--ink); font-weight: 700; }
+.stepper button.past { border-bottom-color: color-mix(in srgb, var(--terq) 55%, var(--line)); }
+.stepper .n { width: 20px; height: 20px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--line); color: var(--ink); font-size: 12px; font-weight: 700; }
+.stepper .on .n { background: var(--terq); color: var(--brand-ink); }
+.where { display: inline-block; background: color-mix(in srgb, #ff7a00 16%, transparent); color: var(--ink); border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: 700; }
 .step-text { font-size: 15px; line-height: 1.55; }
-.step-ctl { display: flex; gap: 10px; justify-content: center; }
-.ctl { width: 52px; height: 44px; font-size: 18px; padding: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
-.ctl.main { background: var(--terq); color: var(--brand-ink); border-color: var(--terq); width: 72px; }
-.ctl.on { background: color-mix(in srgb, var(--terq) 25%, var(--panel)); border-color: var(--terq); }
+.step-ctl { display: flex; gap: 8px; }
+.step-ctl button { min-height: 44px; border-radius: 12px; }
+.step-ctl .back { flex: none; white-space: nowrap; }
+.step-ctl .go { flex: 1; min-width: 0; background: var(--terq); color: var(--brand-ink); border-color: var(--terq); font-size: 16px; font-weight: 700; }
+.step-ctl .go:hover { filter: brightness(1.08); }
+/* very short screens (phone held sideways): drop the step names so the pinned bar leaves room for the drawing */
+@media (max-height: 520px) {
+  .stepper { display: none; }
+  .stepbar { gap: 4px; padding-top: 6px; }
+  .stepbar .step-text { font-size: 13px; line-height: 1.45; }
+  .step-ctl button { min-height: 36px; }
+}
 .why { font-size: 13px; }
 .why summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 .why p { margin: 6px 0 0; line-height: 1.5; }
@@ -490,11 +500,6 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
 /* wiring: other parts of the lesson stay visible */
 .w-ghost circle { fill: #fff; stroke: #ff7a00; stroke-width: 2; stroke-dasharray: 3 3; opacity: .9; }
 .w-ghost-icon { font-size: 15px; }
-.where-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.where-row .where { align-self: auto; }
-.part-count { font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
-.nextpart { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px dashed var(--terq); border-radius: 12px; background: color-mix(in srgb, var(--terq) 10%, var(--panel)); padding: 10px 12px; font-size: 14px; }
-.nextpart:hover { background: color-mix(in srgb, var(--terq) 22%, var(--panel)); }
 
 /* ======== v10: bottom bar like MakeCode (Download + more | name + save | ... | undo redo zoom) ======== */
 .bottombar { gap: 12px; padding: 8px 12px; }
@@ -617,7 +622,9 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
   .dock-right.full { position: absolute; inset: 0; height: auto; border-top: 0; }
   .dock-right .sheet-toggle { display: inline-block; margin-left: auto; }
   .drawer-head .backbtn + .sheet-toggle { margin-left: 0; }
-  .dock-right:not(.full) .wire-svg { max-height: 32vh; }
+  .dock-right:not(.full) .wire-svg { max-height: 25vh; }
+  /* the sensor guide has its controls pinned underneath, so it needs a taller sheet than lessons */
+  .dock-right[aria-label='wiring']:not(.full) { height: 62%; }
   /* e.g. after rotating from landscape with both docks open */
   .ide:has(> .dock-right) > .dock-left { display: none; }
 }
@@ -634,9 +641,7 @@ html body .blocklyToolboxCategory.blocklyToolboxSelected [class*='cat-lbl-'] { c
   .sel-toggle { min-width: 44px; min-height: 44px; justify-content: center; }
   .bottombar .export-btn, .export-more > summary, .bb-btn, .bottombar .name-input { min-height: 44px; }
   .part, .s4-head, .s4-body button, .s4-go, .linkbtn, .backbtn, .ipad-guide .more summary { min-height: 44px; }
-  .dots { gap: 22px; }
-  .dot { position: relative; }
-  .dot::after { content: ''; position: absolute; inset: -12px; }
+  .stepper button { min-height: 44px; }
 }
 
 /* iPad guide: one step at a time */

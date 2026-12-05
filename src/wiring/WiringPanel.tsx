@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '../i18n';
 import type { PinUse } from '../blocks/generator';
 import { MODULES, moduleById, onProgramPin, type ModuleDef, type ModuleId } from './modules';
@@ -38,12 +38,15 @@ const ONBOARD: Record<string, { ring: Rect; ring2?: Rect; label: string }> = {
 
 const UI = {
   th: {
-    power: 'ก่อนเริ่ม: ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน แล้วเลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
+    power: 'ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน แล้วเลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
+    seat: 'ใส่ micro:bit ให้แน่นในช่องสีน้ำเงิน', powerOn: 'เปิดไฟ: เลื่อนสวิตช์ ON และจ่ายไฟทาง USB',
     plan: 'ชิ้นส่วนที่โปรแกรมของคุณใช้',
     noPlan: 'ยังไม่มีบล็อกที่ใช้เซนเซอร์ เลือกโมดูลที่อยากดูวิธีต่อด้านล่าง',
-    all: 'ดูโมดูลทั้งหมด', step: 'ขั้นที่', prev: 'ขั้นก่อนหน้า', next: 'ขั้นถัดไป', nextPart: 'ชิ้นต่อไป', partOf: (i: number, n: number) => `ชิ้นที่ ${i}/${n}`,
+    all: 'ดูโมดูลทั้งหมด', steps: 'ขั้นตอน', back: 'ย้อน', nextPart: 'ชิ้นต่อไป', again: 'ดูอีกครั้ง',
+    stepNames: ['เตรียม', 'ต่อสาย', 'ตรวจสอบ'], onboardNames: ['ดูตำแหน่ง', 'เตรียมใช้', 'ตรวจสอบ'],
+    go: ['ดูวิธีต่อสาย', 'ต่อแล้ว ไปตรวจสอบ'], onboardGo: ['วิธีเตรียมใช้', 'ไปตรวจสอบ'],
     toBuild: 'ต่อครบแล้ว → ไปเขียนบล็อก',
-    getReady: 'เตรียมอุปกรณ์', check: 'ตรวจสอบการทำงาน', play: 'เล่นอัตโนมัติ', pause: 'หยุดเล่น', onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
+    onboard: 'อยู่บนบอร์ดแล้ว ไม่ต้องต่อสาย', plug: 'เสียบที่',
     groups: { sensor: 'เซนเซอร์', output: 'แสดงผล / ควบคุม', onboard: 'อยู่ในบอร์ด' },
     legend: 'สีของสายและขา', S: 'สัญญาณ', V: 'ไฟเลี้ยง', G: 'กราวด์', SCL: 'นาฬิกา', SDA: 'ข้อมูล',
     why: 'ทำไมต้องเป็นพอร์ตนี้?', pins: 'ขาที่โปรแกรมของคุณใช้', none: 'ยังไม่มีบล็อกที่ใช้ขา',
@@ -51,12 +54,15 @@ const UI = {
     note: 'ภาพวาดตามตำแหน่งบนบอร์ด IoT:bit จริง ให้ยึดตัวเลขที่พิมพ์บนบอร์ดเป็นหลัก', usedBy: 'ใช้โดย', inProg: 'ใช้ในโปรแกรม',
   },
   en: {
-    power: 'Before you start: seat the micro:bit firmly in the blue slot, slide the switch to ON and power the board over USB.',
+    power: 'Seat the micro:bit firmly in the blue slot, slide the switch to ON and power the board over USB.',
+    seat: 'Seat the micro:bit firmly in the blue slot.', powerOn: 'Power on: slide the switch to ON and power the board over USB.',
     plan: 'Parts your program uses',
     noPlan: 'No sensor blocks yet. Pick a module below to see how to wire it.',
-    all: 'All modules', step: 'Step', prev: 'Previous step', next: 'Next step', nextPart: 'Next part', partOf: (i: number, n: number) => `Part ${i}/${n}`,
+    all: 'All modules', steps: 'Steps', back: 'Back', nextPart: 'Next part', again: 'Watch again',
+    stepNames: ['Get ready', 'Connect', 'Check'], onboardNames: ['Find it', 'Set up', 'Check'],
+    go: ['Show the wiring', 'Connected, check it'], onboardGo: ['How to set up', 'Check it'],
     toBuild: 'All connected → Build the blocks',
-    getReady: 'Get ready', check: 'Check it works', play: 'Auto-play', pause: 'Pause', onboard: 'built into the board, no cable', plug: 'Plug into',
+    onboard: 'built into the board, no cable', plug: 'Plug into',
     groups: { sensor: 'Sensors', output: 'Display / Control', onboard: 'Built into the board' },
     legend: 'Wire and pin colours', S: 'signal', V: 'power', G: 'ground', SCL: 'clock', SDA: 'data',
     why: 'Why this port?', pins: 'Pins used by your program', none: 'No pin-using blocks yet',
@@ -204,8 +210,9 @@ function Diagram({ mod, step, lang, others }: { mod: ModuleDef; step: number; la
   const done = step >= 2;
   const ringCls = `w-ring ${done ? 'ok' : ''}`;
 
+  // cabled parts only need the board from the micro:bit slot down; onboard parts live in the upper half
   return (
-    <svg viewBox="0 0 580 540" className="wire-svg" role="img" aria-label="IoT:bit wiring diagram">
+    <svg viewBox={mod.kind === 'onboard' ? '0 0 580 540' : '0 250 580 290'} className={`wire-svg ${mod.kind === 'onboard' ? 'whole' : ''}`} role="img" aria-label="IoT:bit wiring diagram">
       {/* PCB */}
       <rect x="10" y="10" width="560" height="420" rx="16" className="b-pcb" />
       {[[38, 36], [542, 36], [38, 232], [542, 232]].map(([cx, cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="9" className="b-hole" />)}
@@ -373,7 +380,9 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
 
   const [sel, setSel] = useState<ModuleId>(focus ?? plan[0]?.id ?? 'soil');
   const [step, setStep] = useState(0);
-  const [play, setPlay] = useState(false);
+  const diagramRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
   const onPort = (m: ModuleDef) => {
     const want = lessonPins?.[m.id];
     const placed = pins.some((p) => m.blocks.includes(p.module));
@@ -390,20 +399,35 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
     }
   }, [focus]);
 
+  // after a button press, bring the drawing back above the pinned controls (not on first open)
   useEffect(() => {
-    if (!play) return;
-    const id = setInterval(() => setStep((s) => (s >= 2 ? 0 : s + 1)), 2800);
-    return () => clearInterval(id);
-  }, [play]);
+    const d = diagramRef.current;
+    if (!moved.current || !d) return;
+    d.style.scrollMarginBottom = `${(footRef.current?.offsetHeight ?? 0) + 8}px`;
+    d.scrollIntoView({ block: 'nearest' });
+  }, [sel, step]);
 
+  const goStep = (n: number) => {
+    moved.current = true;
+    setStep(n);
+  };
   const pick = (id: ModuleId) => {
+    moved.current = true;
     setSel(id);
     setStep(0);
   };
-  const goNext = () => {
-    if (step < 2) setStep(step + 1);
-    else if (nextPart) pick(nextPart.id);
-  };
+
+  // one main button: it always says what happens next
+  const onboard = mod.kind === 'onboard';
+  const names = onboard ? u.onboardNames : u.stepNames;
+  const main: { label: string; run: () => void } =
+    step < 2 ? { label: `${(onboard ? u.onboardGo : u.go)[step]} ›`, run: () => goStep(step + 1) }
+    : nextPart ? { label: `${u.nextPart}: ${nextPart.icon} ${nextPart.name[lang]} ›`, run: () => pick(nextPart.id) }
+    : onBuild && planIdx >= 0 ? { label: u.toBuild, run: onBuild }
+    : { label: `↺ ${u.again}`, run: () => goStep(0) };
+  const port = mod.kind === 'iic' ? 'IIC (G · V · SCL · SDA)' : mod.kind === 'i2cpins' ? '19 (CL) + 20 (DA)' : mod.ports.join(' + ');
+  const badge = onboard ? (step === 0 ? u.onboard : null) : step === 1 ? `${u.plug} ${port}` : null;
+  const extra = onboard ? (step === 0 ? u.power : null) : step === 0 ? u.seat : step === 2 ? u.powerOn : null;
 
   const conflicts = useMemo(() => {
     const by = new Map<string, Set<string>>();
@@ -418,6 +442,19 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
       <span className="ico" aria-hidden>{m.icon}</span>
       <span className="pname">{m.name[lang]}</span>
     </button>
+  );
+
+  // above the drawing only when there is nothing else to pick from; otherwise below it, to keep the drawing high up
+  const allModules = (
+      <details className="allmods" open={plan.length === 0}>
+        <summary>{u.all} ({MODULES.length})</summary>
+        {(['sensor', 'output', 'onboard'] as const).map((g) => (
+          <div key={g}>
+            <div className="grp">{u.groups[g]}</div>
+            <div className="parts">{MODULES.filter((m) => m.group === g).map((m) => chip(m))}</div>
+          </div>
+        ))}
+      </details>
   );
 
   const wireLegend = mod.kind === 'onboard' ? null : (
@@ -437,61 +474,18 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
   return (
     <div className="panel wiring">
       {hasConflict && <div className="warn">{u.conflict}</div>}
-      <p className="hint">{u.power}</p>
 
       <section>
         <h4>{u.plan}</h4>
         {plan.length > 0 ? <div className="parts">{plan.map((m, i) => chip(m, i))}</div> : <p className="hint">{u.noPlan}</p>}
-        <details className="allmods" open={plan.length === 0}>
-          <summary>{u.all} ({MODULES.length})</summary>
-          {(['sensor', 'output', 'onboard'] as const).map((g) => (
-            <div key={g}>
-              <div className="grp">{u.groups[g]}</div>
-              <div className="parts">{MODULES.filter((m) => m.group === g).map((m) => chip(m))}</div>
-            </div>
-          ))}
-        </details>
+        {plan.length === 0 && allModules}
       </section>
 
-      <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel).map(onPort)} />
-      {wireLegend}
-
-      <div className="stepbox">
-        <div className="step-head">
-          <strong><span aria-hidden>{mod.icon} </span>{mod.name[lang]}</strong>
-          <span className="dots" role="group" aria-label={u.step}>
-            {[0, 1, 2].map((i) => (
-              <button key={i} className={`dot ${step === i ? 'on' : i < step ? 'past' : ''}`} onClick={() => setStep(i)} aria-label={`${u.step} ${i + 1}`} aria-current={step === i} />
-            ))}
-          </span>
-        </div>
-        <div className="where-row">
-          <div className="where">
-            {step === 0 ? u.getReady : step === 2 ? u.check : mod.kind === 'onboard' ? u.onboard : `${u.plug} ${mod.kind === 'iic' ? 'IIC (G · V · SCL · SDA)' : mod.kind === 'i2cpins' ? '19 (CL) + 20 (DA)' : mod.ports.join(' + ')}`}
-          </div>
-          {planIdx >= 0 && plan.length > 1 && <span className="part-count">{u.partOf(planIdx + 1, plan.length)}</span>}
-        </div>
-        <p className="step-text">{mod.steps[step][lang]}</p>
-        <div className="step-ctl">
-          <button className="ctl" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} title={u.prev} aria-label={u.prev}>◀</button>
-          <button className="ctl main" onClick={goNext} disabled={step === 2 && !nextPart} title={step === 2 && nextPart ? u.nextPart : u.next} aria-label={step === 2 && nextPart ? u.nextPart : u.next}>
-            {step === 2 && nextPart ? '⏭' : '▶'}
-          </button>
-          <button className={`ctl ${play ? 'on' : ''}`} onClick={() => setPlay((p) => !p)} title={play ? u.pause : u.play} aria-label={play ? u.pause : u.play} aria-pressed={play}>
-            {play ? '⏸' : '🔁'}
-          </button>
-        </div>
-        {nextPart && (
-          <button className="nextpart" onClick={() => pick(nextPart.id)}>
-            <span>{u.nextPart}</span>
-            <span aria-hidden>{nextPart.icon}</span>
-            <strong>{nextPart.name[lang]}</strong> ›
-          </button>
-        )}
-        {onBuild && step === 2 && planIdx >= 0 && !nextPart && (
-          <button className="primary big tobuild" onClick={onBuild}>{u.toBuild}</button>
-        )}
+      <div ref={diagramRef}>
+        <Diagram mod={mod} step={step} lang={lang} others={plan.filter((m) => m.id !== sel).map(onPort)} />
       </div>
+      {wireLegend}
+      {plan.length > 0 && allModules}
 
       {mod.why && (
         <details className="why">
@@ -520,6 +514,30 @@ export default function WiringPanel({ lang, pins, used, focus, lessonParts, less
           </>
         )}
       </details>
+
+      {/* pinned to the bottom of the drawer, so the next button is on screen without scrolling */}
+      <div className="stepbar" ref={footRef}>
+        <ol className="stepper" aria-label={u.steps}>
+          {names.map((n, i) => (
+            <li key={n}>
+              <button className={step === i ? 'on' : i < step ? 'past' : ''} onClick={() => goStep(i)} aria-current={step === i ? 'step' : undefined}>
+                <span className="n">{i < step ? '✓' : i + 1}</span>
+                {n}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div aria-live="polite">
+          <p className="step-text">
+            {badge && <span className="where">{badge}</span>} {mod.steps[step][lang]}
+          </p>
+          {extra && <p className="hint">{extra}</p>}
+        </div>
+        <div className="step-ctl">
+          {step > 0 && <button className="back" onClick={() => goStep(step - 1)}>‹ {u.back}</button>}
+          <button className="go" onClick={main.run}>{main.label}</button>
+        </div>
+      </div>
     </div>
   );
 }
