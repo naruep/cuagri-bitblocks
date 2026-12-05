@@ -181,7 +181,7 @@ export default function LessonsPanel({ lang, simCode, onLoad, onWiring, onTest }
   };
 
   const nextBtn = (to: number) => (
-    <button className="ghost" onClick={() => setStep(to)}>{t.next} ›</button>
+    <button className="stepnext" onClick={() => setStep(to)}>{t.next} ›</button>
   );
 
   const body = (i: number) => {

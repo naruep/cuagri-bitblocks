@@ -404,8 +404,10 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .s4.past .s4-label { color: var(--muted); }
 .s4-body { padding: 0 12px 12px 48px; display: flex; flex-direction: column; gap: 8px; }
 .s4-body p { margin: 0; font-size: 14px; line-height: 1.5; }
-.ghost { background: transparent; border-color: transparent; color: var(--muted); }
-.ghost:hover:not(:disabled) { color: var(--ink); border-color: var(--line); }
+/* "next" in a lesson step: outlined beside the step's own action, filled when it is the only thing to press */
+.s4-body .stepnext { margin-left: auto; min-width: 120px; min-height: 44px; padding-left: 18px; padding-right: 18px; border: 2px solid var(--terq); border-radius: 12px; font-size: 15px; font-weight: 700; }
+.s4-body .stepnext:only-child { min-width: 140px; background: var(--terq); color: var(--brand-ink); }
+.s4-body .stepnext:hover { filter: brightness(1.08); }
 .checks.big { gap: 8px; }
 .checks.big li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--line) 25%, transparent); }
 .checks.big li .mark { font-weight: 700; width: 20px; text-align: center; flex: none; }
