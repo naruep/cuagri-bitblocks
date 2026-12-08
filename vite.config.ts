@@ -5,6 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // base './' => the same build works on a GitHub Pages sub-path and on the faculty server.
 export default defineConfig({
   base: './',
+  // school iPads can be on old Safari: without this the minifier writes `(width<=1240px)`,
+  // which Safari below 16.4 ignores, so none of the screen-size rules apply there
+  build: { cssTarget: ['chrome87', 'safari14'] },
   plugins: [
     react(),
     VitePWA({

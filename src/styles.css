@@ -218,6 +218,9 @@ table.pins tr.clash td { color: #b3261e; font-weight: 600; }
 .logo-chip { height: 54px; padding: 4px 8px; }
 .app-name { display: inline-flex; align-items: baseline; gap: 8px; }
 .faculty { font-weight: 400; font-size: 15px; opacity: .9; }
+/* when space runs out the name is cut short, never drawn over the buttons */
+.app-name, .faculty { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.topbar .logo-chip, .topbar .modes, .top-actions { flex-shrink: 0; }
 .topbar .export-btn { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 22px; padding: 7px 16px; font-weight: 700; margin-left: 4px; }
 .topbar .export-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
 .topbar .export-btn:disabled { background: color-mix(in srgb, var(--accent) 45%, var(--slate)); color: rgba(255, 255, 255, .7); }
